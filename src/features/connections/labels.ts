@@ -35,28 +35,6 @@ export function accountLabel(connection: ProviderConnection): string {
   );
 }
 
-/** "work@example.com" becomes "w•••@e•••.com". Mirrors `mask_emails` in the native alerts. */
-export function maskEmails(text: string): string {
-  return text.replace(
-    /([\p{L}\p{N}])[^\s@]*@([\p{L}\p{N}])[^\s@]*\.([^\s@.]+)/gu,
-    "$1•••@$2•••.$3",
-  );
-}
-
-/**
- * The account name in quota summaries: cards, the menu bar popover, and the
- * dialogs they open. A shared screen shows these, so an email is masked. A
- * name the user typed shows as typed. The provider page keeps `accountLabel`.
- */
-export function summaryLabel(connection: ProviderConnection): string {
-  return connection.customLabel || maskEmails(accountLabel(connection));
-}
-
-/** "Claude Code w•••@e•••.com", for the accessible names of a quota summary. */
-export function summaryName(connection: ProviderConnection): string {
-  return `${PROVIDER_NAMES[connection.provider]} ${summaryLabel(connection)}`;
-}
-
 /** True for an account read through a provider CLI, which keeps its own login. */
 export function isCliAccount(connection: ProviderConnection): boolean {
   return connection.sourceLocator.startsWith("cli/");
@@ -83,4 +61,9 @@ export function visibleWindows(connection: ProviderConnection): QuotaWindow[] {
 /** Mirrors QuotaWindow::is_credit_status in the native model. */
 export function isCreditStatus(window: QuotaWindow): boolean {
   return window.key === "credits" && !!window.paid && !window.unlimited && !window.amount;
+}
+
+/** "Claude Code work@example.com" for menus and accessible names. */
+export function fullName(connection: ProviderConnection): string {
+  return `${PROVIDER_NAMES[connection.provider]} ${accountLabel(connection)}`;
 }

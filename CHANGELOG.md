@@ -20,10 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Account email addresses are masked in the quota list, the menu bar
-  popover, their menus and dialogs, and notifications, such as
-  `w•••@e•••.com`. A name you typed is shown as typed. The provider page in
-  Settings still shows the whole address.
 - Sorting by reset time or by quota left lists current readings first.
   Accounts with a stale reading, an error, or a sign-in to renew follow, and
   a quota whose reset time has passed no longer counts.

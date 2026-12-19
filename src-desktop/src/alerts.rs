@@ -205,38 +205,17 @@ fn minute_key(value: DateTime<Utc>) -> String {
         .to_rfc3339()
 }
 
-/// The account in a notification: the user's own name for it, else the
-/// identity with any email masked. A banner shows over a shared screen.
 fn account_name(connection: &ProviderConnection) -> String {
-    if let Some(label) = &connection.custom_label {
-        return label.clone();
-    }
-    let name = connection
-        .identity
-        .as_ref()
-        .and_then(|identity| identity.display_name.as_deref())
-        .unwrap_or(&connection.label);
-    mask_emails(name)
-}
-
-/// "work@example.com" becomes "w•••@e•••.com". Mirrors `maskEmails` in the
-/// interface (`src/features/connections/labels.ts`).
-fn mask_emails(text: &str) -> String {
-    text.split(' ')
-        .map(|word| mask_email(word).unwrap_or_else(|| word.to_string()))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-fn mask_email(word: &str) -> Option<String> {
-    let (name, host) = word.split_once('@')?;
-    let (domain, ending) = host.rsplit_once('.')?;
-    let first = |part: &str| part.chars().find(|c| c.is_alphanumeric());
-    Some(format!(
-        "{}•••@{}•••.{ending}",
-        first(name)?,
-        first(domain)?
-    ))
+    connection
+        .custom_label
+        .clone()
+        .or_else(|| {
+            connection
+                .identity
+                .as_ref()
+                .and_then(|identity| identity.display_name.clone())
+        })
+        .unwrap_or_else(|| connection.label.clone())
 }
 
 fn provider_name(provider: &Provider) -> &'static str {
@@ -322,30 +301,6 @@ mod tests {
         assert!(notices.iter().any(|notice| notice.kind == "low_quota"));
         assert!(notices.iter().any(|notice| notice.kind == "reset_soon"));
         assert!(notices.iter().any(|notice| notice.kind == "reset_happened"));
-    }
-
-    #[test]
-    fn notifications_mask_account_emails_and_keep_the_users_own_label() {
-        let mut account = connection(ConnectionAlerts::default(), QuotaWindow::default());
-        assert_eq!(account_name(&account), "Work");
-        account.custom_label = None;
-        let named = |name: &str| {
-            Some(RemoteIdentity {
-                display_name: Some(name.into()),
-                ..Default::default()
-            })
-        };
-        account.identity = named("person@example.test");
-        assert_eq!(account_name(&account), "p•••@e•••.test");
-        account.identity = named("octocat");
-        assert_eq!(account_name(&account), "octocat");
-        account.identity = None;
-        account.label = "Claude · person@mail.example.test".into();
-        assert_eq!(account_name(&account), "Claude · p•••@m•••.test");
-        assert_eq!(mask_emails("_person@example.test"), "p•••@e•••.test");
-        for kept in ["", "@", "a@b", "@example.test", "user@.test", "two words"] {
-            assert_eq!(mask_emails(kept), kept);
-        }
     }
 
     #[test]

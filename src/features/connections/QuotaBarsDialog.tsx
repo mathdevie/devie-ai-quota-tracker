@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProviderConnection } from "@/features/desktop/contracts";
 import { formatDateTime } from "@/helpers/date";
-import { hasReset, summaryName } from "./labels";
+import { hasReset, fullName } from "./labels";
 import Button from "@/ui/Button";
 import Dialog from "@/ui/Dialog";
 import OptionRow from "@/features/app-shell/OptionRow";
@@ -79,7 +79,7 @@ export default function QuotaBarsDialog({
           >
             <Dialog.Header>
               <Dialog.Title>{t("Bars.Title")}</Dialog.Title>
-              {connection && <Dialog.Description>{summaryName(connection)}</Dialog.Description>}
+              {connection && <Dialog.Description>{fullName(connection)}</Dialog.Description>}
             </Dialog.Header>
             <Dialog.Body data-app-dialog-body>
               <div className={styles.group}>

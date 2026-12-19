@@ -1,13 +1,11 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 import {
   accountLabel,
+  fullName,
   hasReset,
   isCliAccount,
   isCreditStatus,
   isUnofficial,
-  maskEmails,
-  summaryLabel,
-  summaryName,
   visibleWindows,
 } from "@/features/connections/labels";
 import { account, quota } from "./helpers";
@@ -28,36 +26,7 @@ describe("account identity", () => {
       }),
     ).toBe("remote-id");
     expect(accountLabel(account())).toBe("Personal");
-    expect(summaryName(connection)).toBe("Codex Work");
-  });
-
-  test("quota summaries mask an email and keep everything the user typed", () => {
-    const connection = account({ identity: { displayName: "person@example.test" } });
-    expect(accountLabel(connection)).toBe("person@example.test");
-    expect(summaryLabel(connection)).toBe("p•••@e•••.test");
-    expect(summaryName(connection)).toBe("Codex p•••@e•••.test");
-    // A typed name is the user's choice, even when it is an address.
-    expect(summaryLabel({ ...connection, customLabel: "me@example.test" })).toBe("me@example.test");
-    expect(summaryLabel(account({ identity: { displayName: "octocat" } }))).toBe("octocat");
-    expect(summaryLabel(account({ identity: { providerUserId: "user_01" } }))).toBe("user_01");
-    expect(summaryLabel(account({ label: "Claude · person@example.test" }))).toBe(
-      "Claude · p•••@e•••.test",
-    );
-  });
-
-  test.each([
-    ["work@example.com", "w•••@e•••.com"],
-    ["first.last+tag@mail.example.co.uk", "f•••@m•••.uk"],
-    ["Ünï@exämple.test", "Ü•••@e•••.test"],
-    ["Claude · a@b.io and c@d.dev", "Claude · a•••@b•••.io and c•••@d•••.dev"],
-    ["_person@example.test", "_p•••@e•••.test"],
-    ["octocat", "octocat"],
-    ["a@b", "a@b"],
-    ["@example.test", "@example.test"],
-    ["", ""],
-  ])("masks the email in %j", (text, masked) => {
-    expect(maskEmails(text)).toBe(masked);
-    expect(maskEmails(masked)).toBe(masked);
+    expect(fullName(connection)).toBe("Codex Work");
   });
 
   test("tells a CLI account from an app sign-in", () => {

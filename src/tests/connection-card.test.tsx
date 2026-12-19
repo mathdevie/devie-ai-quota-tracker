@@ -28,40 +28,38 @@ function popoverRow(connection = person) {
   );
 }
 
-describe("account emails in quota summaries", () => {
-  it("masks the address on a card, in its menu, and in its sign-in button", async () => {
+describe("the account name in quota summaries", () => {
+  it("names the account on a card, in its menu, and in its sign-in button", async () => {
     const user = userEvent.setup();
     const onSignIn = vi.fn();
     const connection = { ...person, status: "needs_login" as const };
-    const { container } = renderApp(
-      <ConnectionCard connection={connection} onRefresh={vi.fn()} onSignIn={onSignIn} />,
-    );
+    renderApp(<ConnectionCard connection={connection} onRefresh={vi.fn()} onSignIn={onSignIn} />);
     const card = screen.getByRole("article");
     expect(within(card).getByRole("heading", { name: "Claude Code" })).toBeTruthy();
-    expect(within(card).getByText("p•••@e•••.test")).toBeTruthy();
+    expect(within(card).getByText("person@example.test")).toBeTruthy();
     expect(within(card).getByText("(Max 5x)")).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Actions for Claude Code p•••@e•••.test" }),
+      screen.getByRole("button", { name: "Actions for Claude Code person@example.test" }),
     ).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Sign in to Claude Code p•••@e•••.test" }));
-    // The sign-in itself still receives the whole account.
+    await user.click(
+      screen.getByRole("button", { name: "Sign in to Claude Code person@example.test" }),
+    );
     expect(onSignIn).toHaveBeenCalledExactlyOnceWith(connection);
-    expect(container.innerHTML).not.toContain("person@example.test");
   });
 
-  it("masks the address in a menu bar popover row", () => {
-    const { container } = renderApp(popoverRow());
-    expect(screen.getByText(/p•••@e•••\.test \(Max 5x\)/)).toBeTruthy();
-    expect(container.innerHTML).not.toContain("person@example.test");
+  it("names the account in a menu bar popover row", () => {
+    renderApp(popoverRow());
+    expect(screen.getByText(/person@example\.test \(Max 5x\)/)).toBeTruthy();
   });
 
-  it("shows a name the user typed as typed", () => {
+  it("shows the name the user typed instead of the address", () => {
     const named = { ...person, customLabel: "Work" };
-    renderApp(<ConnectionCard connection={named} />);
-    renderApp(popoverRow(named));
+    const card = renderApp(<ConnectionCard connection={named} onRefresh={vi.fn()} />);
+    const row = renderApp(popoverRow(named));
     expect(screen.getAllByText("Work")).toHaveLength(1);
     expect(screen.getByText(/Work \(Max 5x\)/)).toBeTruthy();
-    expect(screen.queryByText(/•/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Actions for Claude Code Work" })).toBeTruthy();
+    expect(card.container.innerHTML + row.container.innerHTML).not.toContain("person@example.test");
   });
 });
 

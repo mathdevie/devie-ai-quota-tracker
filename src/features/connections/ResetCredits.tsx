@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProviderConnection, ResetCredit } from "@/features/desktop/contracts";
 import { formatDateTime } from "@/helpers/date";
-import { summaryLabel } from "./labels";
+import { accountLabel } from "./labels";
 import AlertDialog from "@/ui/AlertDialog";
 import Badge from "@/ui/Badge";
 import Button from "@/ui/Button";
@@ -117,7 +117,7 @@ export default function ResetCredits({
             <AlertDialog.Body data-app-dialog-body>
               <AlertDialog.Description>
                 {t("Quota.ResetCredits.ConfirmDescription", {
-                  account: summaryLabel(connection),
+                  account: accountLabel(connection),
                   remaining: credits.length - 1,
                 })}
               </AlertDialog.Description>

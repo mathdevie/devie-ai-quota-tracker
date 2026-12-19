@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ProviderConnection } from "@/features/desktop/contracts";
-import { PROVIDER_NAMES, summaryLabel, visibleWindows } from "@/features/connections/labels";
+import { PROVIDER_NAMES, accountLabel, visibleWindows } from "@/features/connections/labels";
 import CodexResetsNews from "@/features/connections/CodexResetsNews";
 import { LastRead, StatusBadge } from "@/features/connections/ConnectionCard";
 import styles from "./PopoverRow.module.scss";
@@ -35,7 +35,7 @@ export default function PopoverRow({
           <strong>{PROVIDER_NAMES[connection.provider]}</strong>
           <span>
             {" "}
-            {summaryLabel(connection)}
+            {accountLabel(connection)}
             {plan && ` (${plan})`}
           </span>
         </p>

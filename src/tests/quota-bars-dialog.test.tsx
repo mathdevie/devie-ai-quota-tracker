@@ -68,7 +68,7 @@ describe("quota visibility preferences", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 
-  it("names the account without its email and says when a window has reset", async () => {
+  it("names the account and says when a window has reset", async () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-27T12:00:00Z"));
     renderApp(
       <QuotaBarsDialog
@@ -84,8 +84,7 @@ describe("quota visibility preferences", () => {
       />,
     );
     const dialog = await screen.findByRole("dialog");
-    expect(dialog.textContent).toContain("Codex p•••@e•••.test");
-    expect(dialog.textContent).not.toContain("person@example.test");
+    expect(dialog.textContent).toContain("Codex person@example.test");
     expect(
       screen.getByText("Reset on October 27, 2026 11:00 AM. Waiting for a new reading."),
     ).toBeTruthy();

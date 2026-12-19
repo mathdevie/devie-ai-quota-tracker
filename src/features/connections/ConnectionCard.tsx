@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProviderConnection } from "@/features/desktop/contracts";
 import { formatAgo, formatDateTime } from "@/helpers/date";
-import { PROVIDER_NAMES, summaryLabel, summaryName, visibleWindows } from "./labels";
+import { PROVIDER_NAMES, accountLabel, fullName, visibleWindows } from "./labels";
 import Badge from "@/ui/Badge";
 import Button from "@/ui/Button";
 import Menu from "@/ui/Menu";
@@ -79,7 +79,7 @@ export function SignInButton({
   return (
     <IconTip label={connection.lastError ?? t("Connection.SignInNeededTip")} side="top">
       <Button
-        aria-label={t("Connection.SignInTo", { name: summaryName(connection) })}
+        aria-label={t("Connection.SignInTo", { name: fullName(connection) })}
         onClick={() => onSignIn(connection)}
         size="sm"
         variant="secondary"
@@ -203,7 +203,7 @@ export function ConnectionMenu({
   onRemove,
 }: { connection: ProviderConnection; busy?: boolean } & ConnectionActions) {
   const { t } = useTranslation();
-  const name = summaryName(connection);
+  const name = fullName(connection);
   return (
     <Menu.Root>
       <IconTip label={t("Connection.MoreActions")}>
@@ -298,7 +298,7 @@ export default function ConnectionCard({
         <div className={styles.identity}>
           <h2>{PROVIDER_NAMES[connection.provider]}</h2>
           <p>
-            {summaryLabel(connection)}
+            {accountLabel(connection)}
             {plan && <span className={styles.plan}> ({plan})</span>}
           </p>
         </div>
