@@ -95,6 +95,7 @@ the details. Constructed test fixtures live in `src-desktop/src/oauth/fixtures/`
 | Codex                    | Codex CLI OAuth client, PKCE, callback on `localhost:1455`                     | `chatgpt.com/backend-api/wham/usage`                                          |
 | Gemini CLI               | Gemini CLI OAuth client, loopback callback                                     | `cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota`                    |
 | Antigravity (unofficial) | Antigravity IDE OAuth client, loopback callback                                | `daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary`       |
+| Antigravity CLI          | None: the signed-in `agy` CLI, checked with `agy login --status`               | `agy usage --json`                                                            |
 | GitHub Copilot           | GitHub device code flow, Copilot client id                                     | `api.github.com/copilot_internal/user`                                        |
 | Cursor                   | Cursor desktop PKCE deep link, polled on `api2.cursor.sh/auth/poll`            | Dashboard usage summary, with IDE Connect JSON and enterprise usage fallbacks |
 
@@ -102,6 +103,9 @@ Provider compatibility was reviewed against 9router v0.5.111 at
 [`3a978a6`](https://github.com/decolua/9router/tree/3a978a631ad65529c06e48ce495092d5bba29f46).
 The [fixture notes](src-desktop/src/oauth/fixtures/README.md) record the
 reference contracts and deliberate differences.
+
+An Antigravity CLI account (`cli/antigravity/…` source locator) has no token
+file: the app runs the CLI and never reads, copies, or renews its login.
 
 Credential refresh, reconnect, deferred Google project setup, and removal
 share a per-account lock. An expired access token is renewed once per quota

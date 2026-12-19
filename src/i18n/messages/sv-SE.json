@@ -47,7 +47,8 @@
     "SignInTo": "Logga in på {{name}}",
     "SignInNeededTip": "Den sparade inloggningen för det här kontot fungerar inte längre. Logga in igen med samma konto för att fortsätta följa det.",
     "AllBarsHidden": "Alla kvotstaplar är dolda.",
-    "StaleTip": "Senast uppdaterad {{ago}}. Den senaste uppdateringen misslyckades: leverantören kan ha ett tillfälligt problem."
+    "StaleTip": "Senast uppdaterad {{ago}}. Den senaste uppdateringen misslyckades: leverantören kan ha ett tillfälligt problem.",
+    "LastRead": "Senast läst {{ago}}"
   },
   "Quota": {
     "FilterProvider": "Leverantör",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}}d {{hours}}h",
       "InHoursMinutes": "{{hours}}h {{minutes}}m",
       "InMinutes": "{{minutes}}m",
-      "On": "Återställs {{date}}"
+      "On": "Återställs {{date}}",
+      "Passed": "Återställdes {{date}}. Väntar på en ny avläsning."
     },
     "ResetCredits": {
       "Title": "Tillgängliga återställningar",
@@ -141,6 +143,11 @@
       "copilot": "Ange den här koden på GitHub-sidan i webbläsaren och godkänn sedan begäran.",
       "cursor": "Bekräfta inloggningen på Cursor-sidan i webbläsaren. Appen tar emot resultatet på den här datorn.",
       "antigravity": "Logga in med Google i webbläsaren. Appen tar emot resultatet på den här datorn."
+    },
+    "Cli": {
+      "Hint": "Antigravity CLI är redan inloggad på den här datorn. Använd dess konto för att läsa kvoten utan att logga in igen.",
+      "Use": "Använd CLI-kontot",
+      "Browser": "Logga in med webbläsaren"
     }
   },
   "Rename": {

@@ -4,13 +4,21 @@ import { Check, Copy, ExternalLink, LoaderCircle } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
+  AntigravityCliStatus,
   DashboardState,
   LoginStart,
   Provider,
   ProviderConnection,
 } from "@/features/desktop/contracts";
-import { cancelLogin, finishLogin, startLogin, submitLoginCode } from "@/features/desktop/desktop";
-import { accountLabel, PROVIDER_NAMES } from "./labels";
+import {
+  antigravityCliStatus,
+  cancelLogin,
+  connectAntigravityCli,
+  finishLogin,
+  startLogin,
+  submitLoginCode,
+} from "@/features/desktop/desktop";
+import { accountLabel, isCliAccount, PROVIDER_NAMES } from "./labels";
 import Button from "@/ui/Button";
 import Dialog from "@/ui/Dialog";
 import Field from "@/ui/Field";
@@ -19,7 +27,14 @@ import InputGroup from "@/ui/InputGroup";
 import styles from "./LoginDialog.module.scss";
 import ProviderIcon from "@/features/app-shell/ProviderIcon";
 
-type Phase = "starting" | "waiting" | "done" | "error";
+/**
+ * `checking` looks for a signed-in Antigravity CLI and `choosing` offers its
+ * account; `connecting` reads the quota through it. The others are the
+ * browser sign-in.
+ */
+type Phase = "checking" | "choosing" | "connecting" | "starting" | "waiting" | "done" | "error";
+/** How the account is added: a browser sign-in, or the Antigravity CLI's own login. */
+type Method = "browser" | "cli";
 
 function errorMessage(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason);
@@ -41,6 +56,9 @@ export default function LoginDialog({
 }) {
   const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>("starting");
+  // Absent until the user picks, or when there is nothing to pick.
+  const [method, setMethod] = useState<Method>();
+  const [cli, setCli] = useState<AntigravityCliStatus>();
   const [start, setStart] = useState<LoginStart>();
   const [error, setError] = useState<string>();
   const [code, setCode] = useState("");
@@ -54,18 +72,53 @@ export default function LoginDialog({
     onOpenChangeRef.current = onOpenChange;
   });
 
+  // A closed dialog forgets the choice: the next opening asks again.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) setMethod(undefined);
+  }
+
+  // A CLI account is renewed through the CLI: the app holds no login to renew.
+  const renewsCli = renew !== undefined && isCliAccount(renew);
+
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     let closeTimer: number | undefined;
-    setPhase("starting");
+    const chosen = method ?? (renewsCli ? "cli" : undefined);
+    const mayOfferCli = chosen === undefined && provider === "antigravity";
+    setPhase(mayOfferCli ? "checking" : chosen === "cli" ? "connecting" : "starting");
     setStart(undefined);
     setError(undefined);
     setCode("");
     setCopied(false);
 
+    const connected = (state: DashboardState) => {
+      setPhase("done");
+      onConnectedRef.current(state);
+      closeTimer = window.setTimeout(() => onOpenChangeRef.current(false), 900);
+    };
+
     void (async () => {
       try {
+        if (mayOfferCli) {
+          // A CLI that cannot be asked is the same as no CLI: sign in with the browser.
+          const status = await antigravityCliStatus().catch(() => undefined);
+          if (cancelled) return;
+          if (status?.signedIn) {
+            setCli(status);
+            setPhase("choosing");
+            return;
+          }
+          setPhase("starting");
+        }
+        if (chosen === "cli") {
+          const state = await connectAntigravityCli();
+          if (cancelled) return;
+          connected(state);
+          return;
+        }
         const started = await startLogin(provider);
         if (cancelled) {
           void cancelLogin(started.sessionId);
@@ -77,9 +130,7 @@ export default function LoginDialog({
         const state = await finishLogin(started.sessionId);
         if (cancelled) return;
         sessionRef.current = undefined;
-        setPhase("done");
-        onConnectedRef.current(state);
-        closeTimer = window.setTimeout(() => onOpenChangeRef.current(false), 900);
+        connected(state);
       } catch (reason) {
         if (cancelled) return;
         sessionRef.current = undefined;
@@ -95,7 +146,7 @@ export default function LoginDialog({
       sessionRef.current = undefined;
       if (session) void cancelLogin(session);
     };
-  }, [open, provider]);
+  }, [open, provider, method, renewsCli]);
 
   async function handleManualCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -142,6 +193,34 @@ export default function LoginDialog({
           </Dialog.Header>
           <Dialog.Body data-app-dialog-body>
             <div className={styles.body}>
+              {phase === "checking" && (
+                <p className={styles.status}>
+                  <LoaderCircle className={styles.spinning} size={16} />
+                </p>
+              )}
+
+              {phase === "choosing" && (
+                <>
+                  <p className={styles.hint}>{t("Login.Cli.Hint")}</p>
+                  {cli?.account && <p className={styles.account}>{cli.account}</p>}
+                  <div className={styles.choices}>
+                    <Button onClick={() => setMethod("cli")} size="sm">
+                      {t("Login.Cli.Use")}
+                    </Button>
+                    <Button onClick={() => setMethod("browser")} size="sm" variant="secondary">
+                      {t("Login.Cli.Browser")}
+                    </Button>
+                  </div>
+                </>
+              )}
+
+              {phase === "connecting" && (
+                <p className={styles.status}>
+                  <LoaderCircle className={styles.spinning} size={16} />
+                  {t("Login.WaitingFor", { name })}
+                </p>
+              )}
+
               {phase === "starting" && (
                 <p className={styles.status}>
                   <LoaderCircle className={styles.spinning} size={16} />

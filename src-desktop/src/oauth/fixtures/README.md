@@ -28,6 +28,10 @@ are constructed, with synthetic credentials; tests do not call live providers.
   retains the same ID. Locally generated credit keys are for display only.
 - **Antigravity:** `antigravity/hub/2.24.0`, nested quota summaries, exhausted
   disabled session buckets, and catalog fallback only for a confirmed paid tier.
+  The CLI source parses `agy usage --json` (Antigravity CLI 1.6.1): the same
+  groups and buckets in snake case under `command.data`. Its tests run a
+  constructed `agy` script, never the installed CLI. Reset times outside
+  2020 to one year ahead are placeholders and are dropped.
 - **Cursor:** IDE Connect JSON `GetCurrentPeriodUsage` and `GetPlanInfo`, plus
   enterprise `/auth/usage`. The dashboard remains primary. Authentication,
   throttling, and transport errors stop fallback; compatibility failures permit

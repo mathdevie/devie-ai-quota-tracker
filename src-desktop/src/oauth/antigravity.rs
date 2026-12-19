@@ -2,7 +2,8 @@
 //! Quota summary (two pools, five-hour and weekly), with the model catalog as
 //! fallback. Internal Google endpoints, reproduced from the IDE and 9router.
 //! Google can restrict or change them without notice, so the provider page
-//! keeps its unofficial warning.
+//! keeps its unofficial warning. `antigravity_cli` reads the same summary
+//! through the signed-in CLI instead, with no sign-in of its own.
 
 use super::{error, ErrorKind, LoginError, ProviderError};
 
@@ -13,7 +14,7 @@ use crate::{
     credentials::Credentials,
     model::{QuotaReading, QuotaWindow},
     oauth::{claude::encode_query, gemini, LoginOutcome, Pkce},
-    parse::{number, reset_time},
+    parse::{number, strict_reset_time},
 };
 
 // The IDE's installed-application client (its secret is non-confidential).
@@ -245,30 +246,33 @@ pub async fn usage(
     parse_usage(&json).map_err(ProviderError::invalid)
 }
 
-/// `parse::reset_time` passes unknown text through; keep real timestamps only.
-fn strict_reset_time(value: Option<&Value>) -> Option<String> {
-    reset_time(value).filter(|time| chrono::DateTime::parse_from_rfc3339(time).is_ok())
+/// The first of `names` the object carries. The API names its fields in
+/// camelCase (`remainingFraction`); `agy usage --json` uses snake_case and
+/// shorter names (`remaining_fraction`, `id`, `name`).
+fn field<'a>(value: &'a Value, names: &[&str]) -> Option<&'a Value> {
+    names.iter().find_map(|name| value.get(*name))
 }
 
-/// Reads `retrieveUserQuotaSummary`: one window per bucket, keyed by the
-/// bucket id (`gemini-5h`, `3p-weekly`), labelled "Gemini (5h)".
+/// Reads the quota summary, from `retrieveUserQuotaSummary` or from the CLI's
+/// `agy usage --json`: one window per bucket, keyed by the bucket id
+/// (`gemini-5h`, `3p-weekly`), labelled "Gemini (5h)".
 pub fn parse_summary(json: &Value) -> Result<QuotaReading, String> {
     let groups = json
         .get("groups")
         .filter(|v| v.is_array())
         .or_else(|| json.pointer("/quotaSummary/groups"))
+        .or_else(|| json.pointer("/command/data/groups"))
         .and_then(Value::as_array)
         .ok_or_else(|| "Antigravity returned no quota summary.".to_string())?;
     let mut windows = Vec::new();
     for group in groups {
-        let group_name = group.get("displayName").and_then(Value::as_str);
+        let group_name = field(group, &["displayName", "name"]).and_then(Value::as_str);
         let Some(buckets) = group.get("buckets").and_then(Value::as_array) else {
             continue;
         };
         let mut lanes = Vec::new();
         for bucket in buckets {
-            let Some(key) = bucket
-                .get("bucketId")
+            let Some(key) = field(bucket, &["bucketId", "id"])
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|key| !key.is_empty())
@@ -283,7 +287,7 @@ pub fn parse_summary(json: &Value) -> Result<QuotaReading, String> {
             let remaining = if disabled {
                 Some(0.0)
             } else {
-                number(bucket.get("remainingFraction"))
+                number(field(bucket, &["remainingFraction", "remaining_fraction"]))
             }
             .filter(|value| value.is_finite() && (0.0..=1.0).contains(value));
             let Some(remaining) = remaining else {
@@ -296,7 +300,7 @@ pub fn parse_summary(json: &Value) -> Result<QuotaReading, String> {
                     key: key.to_string(),
                     label,
                     used_percent: (1.0 - remaining) * 100.0,
-                    resets_at: strict_reset_time(bucket.get("resetTime")),
+                    resets_at: strict_reset_time(field(bucket, &["resetTime", "reset_time"])),
                     ..Default::default()
                 },
             ));
@@ -364,8 +368,7 @@ fn window_label(bucket: &Value, key: &str) -> (u8, String) {
     if window == "weekly" || key.ends_with("-weekly") {
         return (1, "Weekly".to_string());
     }
-    let label = bucket
-        .get("displayName")
+    let label = field(bucket, &["displayName", "name"])
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|name| !name.is_empty())
@@ -722,6 +725,39 @@ mod tests {
         assert_eq!(reading.windows.len(), 1);
         assert_eq!(reading.windows[0].used_percent, 80.0);
         assert!(reading.windows[0].resets_at.is_none());
+    }
+
+    #[test]
+    fn placeholder_reset_dates_are_dropped_without_dropping_the_quota() {
+        for placeholder in [
+            json!("1970-01-01T00:00:00Z"),
+            json!("0001-01-01T00:00:00Z"),
+            json!("9999-12-31T23:59:59Z"),
+            json!(0),
+            json!("0"),
+            json!(""),
+            json!("soon"),
+            Value::Null,
+        ] {
+            let summary = parse_summary(&json!({ "groups": [ { "buckets": [
+                { "bucketId": "gemini-5h", "remainingFraction": 0.4, "resetTime": placeholder }
+            ] } ] }))
+            .unwrap();
+            assert_eq!(summary.windows[0].used_percent, 60.0);
+            assert_eq!(summary.windows[0].resets_at, None, "{placeholder}");
+            let catalog = parse_usage(&json!({ "models": { "m": {
+                "displayName": "M",
+                "quotaInfo": { "remainingFraction": 0.4, "resetTime": placeholder }
+            } } }))
+            .unwrap();
+            assert_eq!(catalog.windows[0].resets_at, None, "{placeholder}");
+        }
+        let soon = (Utc::now() + Duration::hours(3)).to_rfc3339();
+        let summary = parse_summary(&json!({ "groups": [ { "buckets": [
+            { "bucketId": "gemini-5h", "remainingFraction": 0.4, "resetTime": soon }
+        ] } ] }))
+        .unwrap();
+        assert_eq!(summary.windows[0].resets_at.as_deref(), Some(soon.as_str()));
     }
 
     #[test]

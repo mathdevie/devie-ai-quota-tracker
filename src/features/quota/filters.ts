@@ -1,5 +1,10 @@
 import type { Provider, ProviderConnection } from "@/features/desktop/contracts";
-import { accountLabel, PROVIDER_NAMES, visibleWindows } from "@/features/connections/labels";
+import {
+  accountLabel,
+  hasReset,
+  PROVIDER_NAMES,
+  visibleWindows,
+} from "@/features/connections/labels";
 
 export type ProviderFilter = "all" | Provider;
 export type Sort = "expiring" | "least-left" | "most-left" | "name";
@@ -60,38 +65,65 @@ export function writeFilters(scope: FilterScope, filters: Filters): void {
   }
 }
 
-/** Minutes until the soonest reset, or Infinity without one. */
-function nextReset(connection: ProviderConnection): number {
-  const times = visibleWindows(connection)
+/** The shown windows whose reading still holds: a window past its reset has none. */
+function currentWindows(connection: ProviderConnection, now: number) {
+  return visibleWindows(connection).filter((window) => !hasReset(window, now));
+}
+
+/** The time of the soonest coming reset, or Infinity without one. A past deadline is no deadline. */
+function nextReset(connection: ProviderConnection, now: number): number {
+  const times = currentWindows(connection, now)
     .map((window) => (window.resetsAt ? Date.parse(window.resetsAt) : NaN))
     .filter((time) => !Number.isNaN(time));
   return times.length > 0 ? Math.min(...times) : Number.POSITIVE_INFINITY;
 }
 
-/** The lowest remaining percent across the shown windows, or 101 without data. */
-function leastLeft(connection: ProviderConnection): number {
-  const windows = visibleWindows(connection).filter((w) => !w.paid && !w.unlimited);
+/** The lowest remaining percent across the current windows, or 101 without data. */
+function leastLeft(connection: ProviderConnection, now: number): number {
+  const windows = currentWindows(connection, now).filter((w) => !w.paid && !w.unlimited);
   if (windows.length === 0) return 101;
   return 100 - Math.max(...windows.map((w) => w.usedPercent));
 }
 
-const SORTERS: Record<Sort, (a: ProviderConnection, b: ProviderConnection) => number> = {
-  expiring: (a, b) => nextReset(a) - nextReset(b),
-  "least-left": (a, b) => leastLeft(a) - leastLeft(b),
-  "most-left": (a, b) => leastLeft(b) - leastLeft(a),
+/**
+ * 0 for a current reading, 1 for a saved one: the last refresh failed, or the
+ * account is signed out. Its numbers describe an earlier moment.
+ */
+function staleness(connection: ProviderConnection): number {
+  return connection.status === "ready" ? 0 : 1;
+}
+
+type Sorter = (a: ProviderConnection, b: ProviderConnection, now: number) => number;
+
+/** The quota sorts rank current readings first, then saved ones in the same order. */
+function currentFirst(compare: Sorter): Sorter {
+  return (a, b, now) => staleness(a) - staleness(b) || compare(a, b, now);
+}
+
+const SORTERS: Record<Sort, Sorter> = {
+  expiring: currentFirst((a, b, now) => order(nextReset(a, now), nextReset(b, now))),
+  "least-left": currentFirst((a, b, now) => leastLeft(a, now) - leastLeft(b, now)),
+  "most-left": currentFirst((a, b, now) => leastLeft(b, now) - leastLeft(a, now)),
   name: (a, b) =>
     `${PROVIDER_NAMES[a.provider]} ${accountLabel(a)}`.localeCompare(
       `${PROVIDER_NAMES[b.provider]} ${accountLabel(b)}`,
     ),
 };
 
+/** Ascending, with two infinities equal (their difference is NaN). */
+function order(a: number, b: number): number {
+  return a === b ? 0 : a - b;
+}
+
 /** Enabled accounts that match the provider filter, in the chosen order. */
 export function applyFilters(
   connections: ProviderConnection[],
   filters: Filters,
+  now: number = Date.now(),
 ): ProviderConnection[] {
+  const compare = SORTERS[filters.sort];
   return connections
     .filter((connection) => connection.enabled)
     .filter((connection) => filters.provider === "all" || connection.provider === filters.provider)
-    .sort(SORTERS[filters.sort]);
+    .sort((a, b) => compare(a, b, now));
 }

@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Antigravity can read its quota from the Antigravity CLI (`agy`). When the
+  CLI is signed in on this Mac, adding an Antigravity account offers its
+  account, with no second browser sign-in. The app asks the CLI for the
+  numbers and never reads or renews the CLI's login.
+- An account that needs a new sign-in says when its saved quotas were last
+  read.
+- Screen readers announce each quota as a named meter with its value and
+  reset time, such as "Weekly, 72% left, resets in 3d 17h".
+
+### Changed
+
+- Account email addresses are masked in the quota list, the menu bar
+  popover, their menus and dialogs, and notifications, such as
+  `w•••@e•••.com`. A name you typed is shown as typed. The provider page in
+  Settings still shows the whole address.
+- Sorting by reset time or by quota left lists current readings first.
+  Accounts with a stale reading, an error, or a sign-in to renew follow, and
+  a quota whose reset time has passed no longer counts.
+- Quota bars, percentages, and reset times line up from one account to the
+  next, in the quota list and in the menu bar popover.
+
+### Fixed
+
+- Codex countdowns no longer disappear when Codex sends a placeholder reset
+  date next to a relative one, or the relative one alone.
+- Antigravity no longer shows a countdown to a placeholder reset date. The
+  quota itself is kept.
+- A quota whose reset time has passed no longer shows its saved percentage
+  beside "now", in the app, the menu bar, or the popover. It shows an empty
+  bar until the next reading.
+
 ## [0.15.0] - 2026-11-08
 
 ### Changed

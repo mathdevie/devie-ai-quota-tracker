@@ -1,4 +1,5 @@
 import type {
+  AntigravityCliStatus,
   CodexResetsStatus,
   ConnectionAlerts,
   DashboardState,
@@ -81,6 +82,24 @@ export async function submitLoginCode(sessionId: string, code: string): Promise<
 export async function cancelLogin(sessionId: string): Promise<void> {
   if (!isDesktop()) return;
   await call("cancel_login", { sessionId });
+}
+
+/** Whether the Antigravity CLI is installed and signed in on this Mac. */
+export async function antigravityCliStatus(): Promise<AntigravityCliStatus> {
+  if (!isDesktop()) {
+    await delay(300);
+    return { installed: true, signedIn: true, account: "me@example.com" };
+  }
+  return call("antigravity_cli_status");
+}
+
+/** Adds the account the Antigravity CLI is signed in to; the quota is read through the CLI. */
+export async function connectAntigravityCli(): Promise<DashboardState> {
+  if (!isDesktop()) {
+    await delay(600);
+    return previewState;
+  }
+  return call("connect_antigravity_cli");
 }
 
 export async function removeConnection(connectionId: string): Promise<DashboardState> {

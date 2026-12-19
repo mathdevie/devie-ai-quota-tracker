@@ -107,6 +107,40 @@ async fn finish_login(app: AppHandle, session_id: String) -> Result<DashboardSta
     publish_state(&app, &core)
 }
 
+/// Whether the Antigravity CLI is installed and signed in on this Mac.
+#[tauri::command]
+async fn antigravity_cli_status() -> oauth::antigravity_cli::CliStatus {
+    oauth::antigravity_cli::status().await
+}
+
+/// Adds the account the Antigravity CLI is signed in to. The quota is read
+/// through the CLI, so no browser sign-in happens and no token is saved.
+#[tauri::command]
+async fn connect_antigravity_cli(app: AppHandle) -> Result<DashboardState, String> {
+    let core = app.state::<Core>().inner().clone();
+    let status = oauth::antigravity_cli::status().await;
+    if !status.installed {
+        return Err("The Antigravity CLI (agy) was not found on this Mac.".to_string());
+    }
+    if !status.signed_in {
+        return Err(
+            "The Antigravity CLI is signed out. Run `agy login` in a terminal, then try again."
+                .to_string(),
+        );
+    }
+    let connection = oauth::antigravity_cli::connection_for(status.account.as_deref());
+    core.database.upsert_connections(&[connection.clone()])?;
+    core.database.set_enabled(&connection.id, true)?;
+    core.telemetry.capture(
+        "provider_connected",
+        serde_json::json!({ "provider": connection.provider.as_str(), "source": "cli" }),
+    );
+    if let Some(connection) = core.database.connection_by_id(&connection.id)? {
+        refresh_one(&app, &core, &connection, true).await;
+    }
+    publish_state(&app, &core)
+}
+
 /// Anonymous: the provider, the step that failed, and a coarse reason. Never the message.
 fn report_login_failure(core: &Core, provider: &model::Provider, error: &oauth::LoginError) {
     core.telemetry.capture(
@@ -654,9 +688,11 @@ fn publish_state(app: &AppHandle, core: &Core) -> Result<DashboardState, String>
 }
 
 /// The window the menu bar shows: the user's pick while it is valid, else the
-/// enabled, visible window with the least quota left.
+/// enabled, visible window with the least quota left. A window past its reset
+/// holds an outdated percent, so the automatic choice skips it.
 fn tray_window<'a>(
     state: &'a DashboardState,
+    now: chrono::DateTime<chrono::Utc>,
 ) -> Option<(&'a model::ProviderConnection, &'a model::QuotaWindow)> {
     let enabled = || {
         state
@@ -679,6 +715,7 @@ fn tray_window<'a>(
             .flat_map(|connection| connection.windows.iter().map(move |w| (connection, w)))
             .filter(|(connection, window)| !connection.hidden_windows.contains(&window.key))
             .filter(|(_, window)| !window.paid && !window.unlimited)
+            .filter(|(_, window)| !window.has_reset(now))
             .min_by(|(_, a), (_, b)| a.used_percent.total_cmp(&b.used_percent).reverse())
     })
 }
@@ -688,10 +725,10 @@ fn update_tray_title(app: &AppHandle, state: &DashboardState) {
     let Some(tray) = app.tray_by_id("main-tray") else {
         return;
     };
-    match tray_window(state) {
+    let now = chrono::Utc::now();
+    match tray_window(state, now) {
         Some((connection, window)) => {
-            let left = (100.0 - window.used_percent).clamp(0.0, 100.0);
-            let _ = tray.set_title(Some(format!("{left:.0}%")));
+            let _ = tray.set_title(Some(tray_title(window, now)));
             if let Some(icon) = tray_icons::provider_icon(&connection.provider) {
                 let _ = tray.set_icon(Some(icon));
             }
@@ -703,6 +740,15 @@ fn update_tray_title(app: &AppHandle, state: &DashboardState) {
             }
         }
     }
+}
+
+/// "37%" left, or a dash for a pinned window whose saved percent predates its reset.
+fn tray_title(window: &model::QuotaWindow, now: chrono::DateTime<chrono::Utc>) -> String {
+    if window.has_reset(now) {
+        return "—".to_string();
+    }
+    let left = (100.0 - window.used_percent).clamp(0.0, 100.0);
+    format!("{left:.0}%")
 }
 
 fn show_main_window(app: &AppHandle) -> Result<(), String> {
@@ -1120,6 +1166,8 @@ pub fn run() {
             finish_login,
             cancel_login,
             submit_login_code,
+            antigravity_cli_status,
+            connect_antigravity_cli,
             remove_connection,
             refresh_all,
             refresh_connection,
@@ -1164,6 +1212,12 @@ pub fn run() {
 #[cfg(test)]
 mod quota_status_tests {
     use super::*;
+
+    fn now() -> chrono::DateTime<chrono::Utc> {
+        chrono::DateTime::parse_from_rfc3339("2026-10-27T12:00:00Z")
+            .unwrap()
+            .to_utc()
+    }
 
     fn dashboard() -> DashboardState {
         let directory = tempfile::tempdir().unwrap();
@@ -1216,14 +1270,39 @@ mod quota_status_tests {
                 ..Default::default()
             },
         ]);
-        assert_eq!(tray_window(&state).unwrap().0.id, "two");
+        assert_eq!(tray_window(&state, now()).unwrap().0.id, "two");
         state.connections[1].hidden_windows = vec!["session".into()];
-        assert_eq!(tray_window(&state).unwrap().0.id, "one");
+        assert_eq!(tray_window(&state, now()).unwrap().0.id, "one");
         state.connections[1].hidden_windows.clear();
         state.connections[1].enabled = false;
-        assert_eq!(tray_window(&state).unwrap().0.id, "one");
+        assert_eq!(tray_window(&state, now()).unwrap().0.id, "one");
         state.connections[0].hidden_windows = vec!["session".into()];
-        assert!(tray_window(&state).is_none());
+        assert!(tray_window(&state, now()).is_none());
+    }
+
+    #[test]
+    fn a_window_past_its_reset_never_shows_its_saved_percent_in_the_menu_bar() {
+        let mut state = dashboard();
+        // "two" is the most used, but its window reset an hour ago.
+        state.connections[1].windows[0].resets_at = Some("2026-10-27T11:00:00Z".into());
+        state.connections[0].windows[0].resets_at = Some("2026-10-27T15:00:00Z".into());
+        let (connection, window) = tray_window(&state, now()).unwrap();
+        assert_eq!(connection.id, "one");
+        assert_eq!(tray_title(window, now()), "80%");
+
+        // A pinned window stays the pick; its outdated percent becomes a dash.
+        state.settings.tray_summary = Some(model::TraySummary {
+            connection_id: "two".into(),
+            window_key: "session".into(),
+        });
+        let (connection, window) = tray_window(&state, now()).unwrap();
+        assert_eq!(connection.id, "two");
+        assert_eq!(tray_title(window, now()), "—");
+
+        // With every window past its reset, nothing is left to choose.
+        state.settings.tray_summary = None;
+        state.connections[0].windows[0].resets_at = Some("2026-10-27T11:59:00Z".into());
+        assert!(tray_window(&state, now()).is_none());
     }
 
     #[test]
@@ -1233,17 +1312,17 @@ mod quota_status_tests {
             connection_id: "one".into(),
             window_key: "session".into(),
         });
-        assert_eq!(tray_window(&state).unwrap().0.id, "one");
+        assert_eq!(tray_window(&state, now()).unwrap().0.id, "one");
         state.connections[0].hidden_windows = vec!["session".into()];
-        assert_eq!(tray_window(&state).unwrap().0.id, "two");
+        assert_eq!(tray_window(&state, now()).unwrap().0.id, "two");
         state.connections[0].hidden_windows.clear();
         state.connections[0].enabled = false;
-        assert_eq!(tray_window(&state).unwrap().0.id, "two");
+        assert_eq!(tray_window(&state, now()).unwrap().0.id, "two");
         state.connections[0].enabled = true;
         state.settings.tray_summary.as_mut().unwrap().window_key = "removed".into();
-        assert_eq!(tray_window(&state).unwrap().0.id, "two");
+        assert_eq!(tray_window(&state, now()).unwrap().0.id, "two");
         state.settings.tray_summary.as_mut().unwrap().connection_id = "removed".into();
-        assert_eq!(tray_window(&state).unwrap().0.id, "two");
+        assert_eq!(tray_window(&state, now()).unwrap().0.id, "two");
     }
 
     #[test]
@@ -1260,9 +1339,9 @@ mod quota_status_tests {
             connection_id: "one".into(),
             window_key: "session".into(),
         });
-        assert_eq!(tray_window(&state).unwrap().0.id, "one");
+        assert_eq!(tray_window(&state, now()).unwrap().0.id, "one");
         state.connections.clear();
-        assert!(tray_window(&state).is_none());
+        assert!(tray_window(&state, now()).is_none());
     }
 
     #[test]
@@ -1297,13 +1376,13 @@ mod quota_status_tests {
         let credits = &state.connections[0].windows[0];
         assert!(credits.is_credit_status());
         assert_eq!(credits.used_percent, 0.0);
-        assert!(tray_window(&state).is_none());
+        assert!(tray_window(&state, now()).is_none());
 
         state.connections[0].windows.push(model::QuotaWindow {
             key: "primary".into(),
             used_percent: 25.0,
             ..Default::default()
         });
-        assert_eq!(tray_window(&state).unwrap().1.key, "primary");
+        assert_eq!(tray_window(&state, now()).unwrap().1.key, "primary");
     }
 }

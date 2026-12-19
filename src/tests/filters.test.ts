@@ -40,12 +40,89 @@ describe("quota filtering and sorting", () => {
       }),
       account({ id: "empty", windows: [] }),
     ];
-    expect(applyFilters(connections, DEFAULT_FILTERS).map((connection) => connection.id)).toEqual([
-      "first",
-      "later",
-      "missing",
-      "empty",
+    const now = Date.parse("2026-10-26T12:00:00Z");
+    expect(
+      applyFilters(connections, DEFAULT_FILTERS, now).map((connection) => connection.id),
+    ).toEqual(["first", "later", "missing", "empty"]);
+  });
+
+  test("a past deadline is not the next reset", () => {
+    const now = Date.parse("2026-10-27T12:00:00Z");
+    const connections = [
+      // Reset an hour ago: no deadline left, whatever the saved date says.
+      account({ id: "passed", windows: [quota({ resetsAt: "2026-10-27T11:00:00Z" })] }),
+      account({ id: "tomorrow", windows: [quota({ resetsAt: "2026-10-28T12:00:00Z" })] }),
+      account({
+        id: "soon",
+        windows: [
+          quota({ resetsAt: "2026-10-27T10:00:00Z" }),
+          quota({ key: "weekly", resetsAt: "2026-10-27T13:00:00Z" }),
+        ],
+      }),
+    ];
+    expect(applyFilters(connections, DEFAULT_FILTERS, now).map((item) => item.id)).toEqual([
+      "soon",
+      "tomorrow",
+      "passed",
     ]);
+  });
+
+  test.each([
+    ["expiring", ["ready-later", "ready-none", "stale-soon", "signed-out", "failed"]],
+    ["least-left", ["ready-later", "ready-none", "signed-out", "stale-soon", "failed"]],
+    ["most-left", ["ready-none", "ready-later", "failed", "stale-soon", "signed-out"]],
+  ] as const)("%s ranks current readings before saved ones", (sort, expected) => {
+    const now = Date.parse("2026-10-27T12:00:00Z");
+    const connections = [
+      account({ id: "failed", status: "error", windows: [] }),
+      account({
+        id: "signed-out",
+        status: "needs_login",
+        windows: [quota({ usedPercent: 99, resetsAt: "2026-10-27T14:00:00Z" })],
+      }),
+      account({
+        id: "stale-soon",
+        status: "stale",
+        windows: [quota({ usedPercent: 60, resetsAt: "2026-10-27T12:05:00Z" })],
+      }),
+      account({ id: "ready-none", windows: [quota({ usedPercent: 10 })] }),
+      account({
+        id: "ready-later",
+        windows: [quota({ usedPercent: 50, resetsAt: "2026-10-29T12:00:00Z" })],
+      }),
+    ];
+    expect(
+      applyFilters(connections, { provider: "all", sort }, now).map((item) => item.id),
+    ).toEqual(expected);
+  });
+
+  test("a balance saved before a reset does not rank an account", () => {
+    const now = Date.parse("2026-10-27T12:00:00Z");
+    const connections = [
+      account({
+        id: "reset-since",
+        // 95% used, but that window reset: only the weekly reading holds.
+        windows: [
+          quota({ usedPercent: 95, resetsAt: "2026-10-27T11:00:00Z" }),
+          quota({ key: "weekly", usedPercent: 20, resetsAt: "2026-10-30T12:00:00Z" }),
+        ],
+      }),
+      account({ id: "half", windows: [quota({ usedPercent: 50 })] }),
+    ];
+    const ids = (sort: "least-left" | "most-left") =>
+      applyFilters(connections, { provider: "all", sort }, now).map((item) => item.id);
+    expect(ids("least-left")).toEqual(["half", "reset-since"]);
+    expect(ids("most-left")).toEqual(["reset-since", "half"]);
+  });
+
+  test("the name order ignores how current a reading is", () => {
+    const connections = [
+      account({ id: "b", customLabel: "Beta" }),
+      account({ id: "a", customLabel: "Alpha", status: "needs_login" }),
+    ];
+    expect(
+      applyFilters(connections, { provider: "all", sort: "name" }).map((item) => item.id),
+    ).toEqual(["a", "b"]);
   });
 
   test.each([

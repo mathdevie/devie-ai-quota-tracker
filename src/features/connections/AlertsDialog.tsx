@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConnectionAlerts, ProviderConnection } from "@/features/desktop/contracts";
-import { fullName } from "./labels";
+import { summaryName } from "./labels";
 import Button from "@/ui/Button";
 import Dialog from "@/ui/Dialog";
 import OptionRow from "@/features/app-shell/OptionRow";
@@ -65,7 +65,7 @@ export default function AlertsDialog({
           >
             <Dialog.Header>
               <Dialog.Title>{t("Alerts.Title")}</Dialog.Title>
-              {connection && <Dialog.Description>{fullName(connection)}</Dialog.Description>}
+              {connection && <Dialog.Description>{summaryName(connection)}</Dialog.Description>}
             </Dialog.Header>
             <Dialog.Body data-app-dialog-body>
               <OptionRow.List>

@@ -13,7 +13,7 @@ use crate::{
         claude::{encode_query, title_case},
         decode_jwt_claims, LoginOutcome, Pkce, USER_AGENT,
     },
-    parse::{number, reset_time},
+    parse::{number, relative_reset_time, reset_time, strict_reset_time},
 };
 
 /// Public OAuth client ID of OpenAI's Codex CLI.
@@ -513,16 +513,11 @@ fn monthly_credit_limit(json: &Value) -> Option<QuotaWindow> {
         .or_else(|| number(limit.get("remaining_percent")).map(|left| 100.0 - left))
         .or_else(|| (total > 0.0).then(|| used / total * 100.0))
         .unwrap_or(0.0);
-    let resets_at =
-        reset_time(limit.get("reset_at").filter(|value| !value.is_null())).or_else(|| {
-            number(limit.get("reset_after_seconds"))
-                .map(|seconds| (Utc::now() + Duration::seconds(seconds as i64)).to_rfc3339())
-        });
     Some(QuotaWindow {
         key: "monthly_credits".to_string(),
         label: "Monthly credits".to_string(),
         used_percent: used_percent.clamp(0.0, 100.0),
-        resets_at,
+        resets_at: window_reset(limit),
         unlimited: false,
         amount: Some(QuotaAmount {
             used: Some(used),
@@ -592,27 +587,25 @@ fn add_window(
         key: key.to_string(),
         label,
         used_percent: used.clamp(0.0, 100.0),
-        resets_at: reset_time(
-            window
-                .get("reset_at")
-                .or_else(|| window.get("resets_at"))
-                .or_else(|| window.get("reset_after_seconds"))
-                .filter(|value| !value.is_null()),
-        )
-        .and_then(|value| normalize_reset(value, window)),
+        resets_at: window_reset(window),
         unlimited: false,
         amount: None,
         paid: false,
     });
 }
 
-/// `reset_after_seconds` is relative; turn it into an absolute time.
-fn normalize_reset(value: String, window: &serde_json::Map<String, Value>) -> Option<String> {
-    if window.get("reset_at").is_some() || window.get("resets_at").is_some() {
-        return Some(value);
-    }
-    let seconds = number(window.get("reset_after_seconds"))?;
-    Some((Utc::now() + Duration::seconds(seconds as i64)).to_rfc3339())
+/// When a window resets: the first real absolute time, else the relative one.
+/// An absolute field that is null, zero, or text must not hide the seconds
+/// beside it, and never becomes a countdown itself.
+fn window_reset(window: &serde_json::Map<String, Value>) -> Option<String> {
+    ["reset_at", "resets_at"]
+        .iter()
+        .find_map(|key| strict_reset_time(window.get(*key)))
+        .or_else(|| {
+            ["reset_after_seconds", "resets_in_seconds"]
+                .iter()
+                .find_map(|key| relative_reset_time(window.get(*key)))
+        })
 }
 
 #[cfg(test)]
@@ -651,6 +644,76 @@ mod tests {
         assert!(reset_result(&serde_json::json!({"code":"no_credit", "windows_reset":0})).is_err());
         assert!(reset_result(&serde_json::json!({"windows_reset":0})).is_err());
         assert!(reset_result(&serde_json::json!({"code":"reset", "windows_reset":2})).is_ok());
+    }
+
+    fn window_reset_at(window: Value) -> Option<chrono::DateTime<Utc>> {
+        let reading = parse_usage(&serde_json::json!({"rate_limit": {"primary_window": window}}))
+            .expect("reading");
+        reading.windows[0].resets_at.as_deref().map(|value| {
+            chrono::DateTime::parse_from_rfc3339(value)
+                .expect("an absolute reset time")
+                .with_timezone(&Utc)
+        })
+    }
+
+    #[test]
+    fn a_relative_reset_survives_a_missing_null_or_placeholder_absolute_time() {
+        for window in [
+            serde_json::json!({"used_percent": 24, "reset_after_seconds": 600}),
+            serde_json::json!({"used_percent": 24, "reset_at": null, "reset_after_seconds": 600}),
+            serde_json::json!({"used_percent": 24, "reset_at": 0, "reset_after_seconds": 600}),
+            serde_json::json!({"used_percent": 24, "reset_at": "soon", "reset_after_seconds": 600}),
+            serde_json::json!({"used_percent": 24, "resets_at": null, "resets_in_seconds": "600"}),
+            serde_json::json!({"used_percent": 24, "resets_in_seconds": 600}),
+        ] {
+            let reset = window_reset_at(window.clone())
+                .unwrap_or_else(|| panic!("the countdown was lost for {window}"));
+            let seconds = (reset - Utc::now()).num_seconds();
+            assert!((590..=600).contains(&seconds), "{window} gave {seconds}s");
+        }
+    }
+
+    #[test]
+    fn an_absolute_reset_wins_and_placeholders_never_become_a_countdown() {
+        let absolute = window_reset_at(serde_json::json!({
+            "used_percent": 24, "reset_at": 1788802743, "reset_after_seconds": 600
+        }))
+        .expect("absolute reset");
+        assert_eq!(absolute.timestamp(), 1788802743);
+        let later = window_reset_at(serde_json::json!({
+            "used_percent": 24, "reset_at": null, "resets_at": "2026-09-08T10:00:00Z"
+        }))
+        .expect("the second absolute field");
+        assert_eq!(later.to_rfc3339(), "2026-09-08T10:00:00+00:00");
+        for window in [
+            serde_json::json!({"used_percent": 24}),
+            serde_json::json!({"used_percent": 24, "reset_at": null}),
+            serde_json::json!({"used_percent": 24, "reset_at": 0}),
+            serde_json::json!({"used_percent": 24, "reset_at": "soon"}),
+            serde_json::json!({"used_percent": 24, "reset_at": "0001-01-01T00:00:00Z"}),
+            serde_json::json!({"used_percent": 24, "reset_after_seconds": 0}),
+            serde_json::json!({"used_percent": 24, "reset_after_seconds": -30}),
+            serde_json::json!({"used_percent": 24, "reset_after_seconds": "NaN"}),
+        ] {
+            assert_eq!(window_reset_at(window.clone()), None, "{window}");
+        }
+    }
+
+    #[test]
+    fn a_monthly_limit_with_a_placeholder_date_uses_its_relative_reset() {
+        let mut json = workspace_usage();
+        json["spend_control"]["individual_limit"]["reset_at"] = serde_json::json!(0);
+        json["spend_control"]["individual_limit"]["reset_after_seconds"] = serde_json::json!(3600);
+        let reading = parse_usage(&json).expect("reading");
+        let monthly = reading
+            .windows
+            .iter()
+            .find(|w| w.key == "monthly_credits")
+            .expect("monthly credits");
+        let reset = chrono::DateTime::parse_from_rfc3339(monthly.resets_at.as_deref().unwrap())
+            .expect("an absolute reset time")
+            .with_timezone(&Utc);
+        assert!((3590..=3600).contains(&(reset - Utc::now()).num_seconds()));
     }
 
     fn workspace_usage() -> Value {

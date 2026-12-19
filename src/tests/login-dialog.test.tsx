@@ -181,3 +181,142 @@ it("does not start a closed dialog", () => {
   );
   expect(native.invoke).not.toHaveBeenCalled();
 });
+
+const cliAccount = account({
+  provider: "antigravity",
+  sourceLocator: "cli/antigravity/person@example.test",
+  status: "needs_login",
+});
+
+function commandsCalled(): string[] {
+  return native.invoke.mock.calls.map(([command]) => command as string);
+}
+
+it("offers the signed-in Antigravity CLI account and adds it without a browser sign-in", async () => {
+  const user = userEvent.setup();
+  const connecting = deferred<DashboardState>();
+  native.invoke.mockImplementation((command: string) => {
+    if (command === "antigravity_cli_status") {
+      return Promise.resolve({ installed: true, signedIn: true, account: "person@example.test" });
+    }
+    if (command === "connect_antigravity_cli") return connecting.promise;
+    return Promise.reject(new Error(`unexpected ${command}`));
+  });
+  const connected = vi.fn();
+  const close = vi.fn();
+  renderApp(
+    <LoginDialog provider="antigravity" open onOpenChange={close} onConnected={connected} />,
+  );
+  expect(await screen.findByText(/Antigravity CLI is already signed in/)).toBeTruthy();
+  expect(screen.getByText("person@example.test")).toBeTruthy();
+  expect(commandsCalled()).toEqual(["antigravity_cli_status"]);
+  await user.click(screen.getByRole("button", { name: "Use the CLI account" }));
+  expect(await screen.findByText("Waiting for Antigravity…")).toBeTruthy();
+  expect(commandsCalled()).toEqual(["antigravity_cli_status", "connect_antigravity_cli"]);
+  vi.useFakeTimers();
+  await act(async () => connecting.resolve(previewState));
+  expect(connected).toHaveBeenCalledExactlyOnceWith(previewState);
+  expect(screen.getByText("Connected")).toBeTruthy();
+  await act(async () => vi.advanceTimersByTime(900));
+  expect(close).toHaveBeenCalledWith(false);
+  expect(commandsCalled()).not.toContain("start_login");
+});
+
+it("still signs in with the browser when the user prefers it to the CLI account", async () => {
+  const user = userEvent.setup();
+  native.invoke.mockImplementation((command: string) => {
+    if (command === "antigravity_cli_status") {
+      return Promise.resolve({ installed: true, signedIn: true });
+    }
+    if (command === "start_login") return Promise.resolve({ ...started, provider: "antigravity" });
+    return new Promise(() => {});
+  });
+  renderApp(
+    <LoginDialog provider="antigravity" open onOpenChange={vi.fn()} onConnected={vi.fn()} />,
+  );
+  await user.click(await screen.findByRole("button", { name: "Sign in with the browser" }));
+  expect(await screen.findByText("Waiting for Antigravity…")).toBeTruthy();
+  expect(screen.getByText(/Sign in with Google in the browser/)).toBeTruthy();
+  expect(native.invoke).toHaveBeenCalledWith("start_login", { provider: "antigravity" });
+  expect(commandsCalled()).not.toContain("connect_antigravity_cli");
+});
+
+it.each([
+  ["is signed out", () => Promise.resolve({ installed: true, signedIn: false })],
+  ["is not installed", () => Promise.resolve({ installed: false, signedIn: false })],
+  ["cannot be asked", () => Promise.reject(new Error("spawn failed"))],
+])("opens the browser sign-in right away when the CLI %s", async (_, status) => {
+  native.invoke.mockImplementation((command: string) => {
+    if (command === "antigravity_cli_status") return status();
+    if (command === "start_login") return Promise.resolve({ ...started, provider: "antigravity" });
+    return new Promise(() => {});
+  });
+  renderApp(
+    <LoginDialog provider="antigravity" open onOpenChange={vi.fn()} onConnected={vi.fn()} />,
+  );
+  expect(await screen.findByText(/Sign in with Google in the browser/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Use the CLI account" })).toBeNull();
+  expect(screen.queryByText("spawn failed")).toBeNull();
+});
+
+it("renews a CLI account through the CLI and shows why it failed", async () => {
+  const user = userEvent.setup();
+  native.invoke.mockImplementation((command: string) =>
+    command === "connect_antigravity_cli"
+      ? Promise.reject("The Antigravity CLI is signed out. Run `agy login` in a terminal.")
+      : Promise.reject(new Error(`unexpected ${command}`)),
+  );
+  const close = vi.fn();
+  renderApp(
+    <LoginDialog
+      provider="antigravity"
+      open
+      onOpenChange={close}
+      onConnected={vi.fn()}
+      renew={cliAccount}
+    />,
+  );
+  expect(await screen.findByText(/Run `agy login` in a terminal/)).toBeTruthy();
+  // No browser page opens for a login the app does not hold.
+  expect(commandsCalled()).toEqual(["connect_antigravity_cli"]);
+  await user.click(screen.getByRole("button", { name: "Close" }));
+  expect(close).toHaveBeenCalledWith(false);
+});
+
+it("asks about the CLI again each time the dialog opens", async () => {
+  const user = userEvent.setup();
+  native.invoke.mockImplementation((command: string) => {
+    if (command === "antigravity_cli_status") {
+      return Promise.resolve({ installed: true, signedIn: true });
+    }
+    if (command === "start_login") return Promise.resolve({ ...started, provider: "antigravity" });
+    return new Promise(() => {});
+  });
+  const dialog = (open: boolean) => (
+    <LoginDialog provider="antigravity" open={open} onOpenChange={vi.fn()} onConnected={vi.fn()} />
+  );
+  const view = renderApp(dialog(true));
+  await user.click(await screen.findByRole("button", { name: "Sign in with the browser" }));
+  await screen.findByText("Waiting for Antigravity…");
+  view.rerender(dialog(false));
+  await waitFor(() =>
+    expect(native.invoke).toHaveBeenCalledWith("cancel_login", { sessionId: "session" }),
+  );
+  view.rerender(dialog(true));
+  expect(await screen.findByRole("button", { name: "Use the CLI account" })).toBeTruthy();
+  expect(commandsCalled().filter((command) => command === "start_login")).toHaveLength(1);
+});
+
+it("does not start anything when the dialog closes during the CLI check", async () => {
+  const status = deferred<{ installed: boolean; signedIn: boolean }>();
+  native.invoke.mockImplementation((command: string) =>
+    command === "antigravity_cli_status" ? status.promise : Promise.resolve(started),
+  );
+  const view = renderApp(
+    <LoginDialog provider="antigravity" open onOpenChange={vi.fn()} onConnected={vi.fn()} />,
+  );
+  await waitFor(() => expect(commandsCalled()).toEqual(["antigravity_cli_status"]));
+  view.unmount();
+  await act(async () => status.resolve({ installed: true, signedIn: false }));
+  expect(commandsCalled()).toEqual(["antigravity_cli_status"]);
+});

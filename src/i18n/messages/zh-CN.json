@@ -47,7 +47,8 @@
     "SignInTo": "登录 {{name}}",
     "SignInNeededTip": "此账号保存的登录已失效。请使用同一账号重新登录以继续跟踪。",
     "AllBarsHidden": "所有额度条都已隐藏。",
-    "StaleTip": "最后更新于{{ago}}。上次刷新失败：提供商可能出现了临时问题。"
+    "StaleTip": "最后更新于{{ago}}。上次刷新失败：提供商可能出现了临时问题。",
+    "LastRead": "最后读取于{{ago}}"
   },
   "Quota": {
     "FilterProvider": "服务商",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}} 天 {{hours}} 小时",
       "InHoursMinutes": "{{hours}} 小时 {{minutes}} 分",
       "InMinutes": "{{minutes}} 分",
-      "On": "在 {{date}} 重置"
+      "On": "在 {{date}} 重置",
+      "Passed": "已于 {{date}} 重置。正在等待新的读数。"
     },
     "ResetCredits": {
       "Title": "可用重置次数",
@@ -141,6 +143,11 @@
       "copilot": "在浏览器的 GitHub 页面输入此代码，然后批准该请求。",
       "cursor": "在浏览器的 Cursor 页面确认登录。这台 Mac 上的应用会收到结果。",
       "antigravity": "在浏览器中用 Google 账号登录。这台 Mac 上的应用会收到结果。"
+    },
+    "Cli": {
+      "Hint": "这台 Mac 上的 Antigravity CLI 已登录。使用它的账号读取额度，无需再次登录。",
+      "Use": "使用 CLI 账号",
+      "Browser": "在浏览器中登录"
     }
   },
   "Rename": {

@@ -12,8 +12,8 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProviderConnection } from "@/features/desktop/contracts";
-import { formatAgo } from "@/helpers/date";
-import { accountLabel, fullName, PROVIDER_NAMES, visibleWindows } from "./labels";
+import { formatAgo, formatDateTime } from "@/helpers/date";
+import { PROVIDER_NAMES, summaryLabel, summaryName, visibleWindows } from "./labels";
 import Badge from "@/ui/Badge";
 import Button from "@/ui/Button";
 import Menu from "@/ui/Menu";
@@ -47,6 +47,26 @@ export function StaleBadge({ connection }: { connection: ProviderConnection }) {
   );
 }
 
+/**
+ * "Last read 3 hours ago", above the saved bars of a signed-out account: the
+ * numbers stay on screen, so the reader must know how old they are.
+ */
+export function LastRead({
+  connection,
+  className,
+}: {
+  connection: ProviderConnection;
+  className?: string;
+}) {
+  const { t, i18n } = useTranslation();
+  if (connection.status !== "needs_login" || !connection.lastUpdatedAt) return null;
+  return (
+    <p className={className} title={formatDateTime(connection.lastUpdatedAt, i18n.language)}>
+      {t("Connection.LastRead", { ago: formatAgo(connection.lastUpdatedAt, i18n.language) })}
+    </p>
+  );
+}
+
 /** Renews an account whose saved login stopped working. The tooltip gives the reason. */
 export function SignInButton({
   connection,
@@ -59,7 +79,7 @@ export function SignInButton({
   return (
     <IconTip label={connection.lastError ?? t("Connection.SignInNeededTip")} side="top">
       <Button
-        aria-label={t("Connection.SignInTo", { name: fullName(connection) })}
+        aria-label={t("Connection.SignInTo", { name: summaryName(connection) })}
         onClick={() => onSignIn(connection)}
         size="sm"
         variant="secondary"
@@ -183,7 +203,7 @@ export function ConnectionMenu({
   onRemove,
 }: { connection: ProviderConnection; busy?: boolean } & ConnectionActions) {
   const { t } = useTranslation();
-  const name = fullName(connection);
+  const name = summaryName(connection);
   return (
     <Menu.Root>
       <IconTip label={t("Connection.MoreActions")}>
@@ -278,7 +298,7 @@ export default function ConnectionCard({
         <div className={styles.identity}>
           <h2>{PROVIDER_NAMES[connection.provider]}</h2>
           <p>
-            {accountLabel(connection)}
+            {summaryLabel(connection)}
             {plan && <span className={styles.plan}> ({plan})</span>}
           </p>
         </div>
@@ -300,7 +320,10 @@ export default function ConnectionCard({
       )}
       <div className={styles.body}>
         {windows.length > 0 ? (
-          <QuotaBars windows={windows} />
+          <>
+            <LastRead className={styles.lastRead} connection={connection} />
+            <QuotaBars windows={windows} />
+          </>
         ) : (
           <p className={styles.empty}>
             {connection.windows.length > 0

@@ -112,6 +112,13 @@
   font-size: $devie__font-size__small;
 }
 
+// How old the saved bars of a signed-out account are.
+.lastRead {
+  margin: 0 0 $devie__spacing__x1;
+  color: $devie__color__text-sub;
+  font-size: 11px;
+}
+
 .menu {
   min-width: 190px;
 }

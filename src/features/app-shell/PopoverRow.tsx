@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { ProviderConnection } from "@/features/desktop/contracts";
-import { accountLabel, PROVIDER_NAMES, visibleWindows } from "@/features/connections/labels";
+import { PROVIDER_NAMES, summaryLabel, visibleWindows } from "@/features/connections/labels";
 import CodexResetsNews from "@/features/connections/CodexResetsNews";
-import { StatusBadge } from "@/features/connections/ConnectionCard";
+import { LastRead, StatusBadge } from "@/features/connections/ConnectionCard";
 import styles from "./PopoverRow.module.scss";
 import ProviderIcon from "./ProviderIcon";
 import QuotaBars from "@/features/connections/QuotaBars";
@@ -35,7 +35,7 @@ export default function PopoverRow({
           <strong>{PROVIDER_NAMES[connection.provider]}</strong>
           <span>
             {" "}
-            {accountLabel(connection)}
+            {summaryLabel(connection)}
             {plan && ` (${plan})`}
           </span>
         </p>
@@ -49,7 +49,10 @@ export default function PopoverRow({
       </header>
       {connection.provider === "codex" && <CodexResetsNews className={styles.news} />}
       {windows.length > 0 ? (
-        <QuotaBars onPin={onPin} pinnedKey={pinnedKey} size="sm" windows={windows} />
+        <>
+          <LastRead className={styles.lastRead} connection={connection} />
+          <QuotaBars onPin={onPin} pinnedKey={pinnedKey} size="sm" windows={windows} />
+        </>
       ) : (
         <p className={styles.empty}>
           {connection.windows.length > 0

@@ -47,7 +47,8 @@
     "SignInTo": "Sign in to {{name}}",
     "SignInNeededTip": "The saved login for this account stopped working. Sign in again with the same account to keep tracking it.",
     "AllBarsHidden": "All quota bars are hidden.",
-    "StaleTip": "Last updated {{ago}}. The last refresh failed: the provider may have a temporary problem."
+    "StaleTip": "Last updated {{ago}}. The last refresh failed: the provider may have a temporary problem.",
+    "LastRead": "Last read {{ago}}"
   },
   "Quota": {
     "FilterProvider": "Provider",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}}d {{hours}}h",
       "InHoursMinutes": "{{hours}}h {{minutes}}m",
       "InMinutes": "{{minutes}}m",
-      "On": "Resets on {{date}}"
+      "On": "Resets on {{date}}",
+      "Passed": "Reset on {{date}}. Waiting for a new reading."
     },
     "ResetCredits": {
       "Title": "Available Resets",
@@ -141,6 +143,11 @@
       "copilot": "Enter this code on the GitHub page in the browser, then approve the request.",
       "cursor": "Confirm the sign-in on the Cursor page in the browser. The app receives the result on this Mac.",
       "antigravity": "Sign in with Google in the browser. The app receives the result on this Mac."
+    },
+    "Cli": {
+      "Hint": "The Antigravity CLI is already signed in on this Mac. Use its account to read the quota without another sign-in.",
+      "Use": "Use the CLI account",
+      "Browser": "Sign in with the browser"
     }
   },
   "Rename": {

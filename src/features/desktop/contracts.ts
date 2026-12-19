@@ -50,6 +50,7 @@ export interface ProviderConnection {
   id: string;
   provider: Provider;
   label: string;
+  /** `oauth/<provider>/<account>` for an app sign-in, `cli/<provider>/<account>` for a CLI's. */
   sourceLocator: string;
   enabled: boolean;
   status: ConnectionStatus;
@@ -117,6 +118,14 @@ export interface LoginStart {
    * Equal to `url` when the callback port was busy and no redirect can arrive.
    */
   manualUrl?: string;
+}
+
+/** Whether the Antigravity CLI (`agy`) can lend its signed-in account. */
+export interface AntigravityCliStatus {
+  installed: boolean;
+  signedIn: boolean;
+  /** The account email, when the CLI names it. */
+  account?: string;
 }
 
 /** One Codex reset announcement, from codex-resets.com. */

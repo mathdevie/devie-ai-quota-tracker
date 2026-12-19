@@ -38,6 +38,14 @@
   font-size: 11px;
 }
 
+// How old the saved bars of a signed-out account are, aligned with the bars.
+.lastRead {
+  margin: 0;
+  padding-left: 6px;
+  color: $devie__color__text-sub;
+  font-size: 10.5px;
+}
+
 // The Codex reset news banner, between the header and the bars.
 .news {
   margin-bottom: $devie__spacing__x05;

@@ -47,7 +47,8 @@
     "SignInTo": "Accedi a {{name}}",
     "SignInNeededTip": "L'accesso salvato per questo account non funziona più. Accedi di nuovo con lo stesso account per continuare a monitorarlo.",
     "AllBarsHidden": "Tutte le barre di quota sono nascoste.",
-    "StaleTip": "Ultimo aggiornamento {{ago}}. L’ultimo aggiornamento non è riuscito: il fornitore potrebbe avere un problema temporaneo."
+    "StaleTip": "Ultimo aggiornamento {{ago}}. L’ultimo aggiornamento non è riuscito: il fornitore potrebbe avere un problema temporaneo.",
+    "LastRead": "Ultima lettura {{ago}}"
   },
   "Quota": {
     "FilterProvider": "Provider",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}}g {{hours}}h",
       "InHoursMinutes": "{{hours}}h {{minutes}}min",
       "InMinutes": "{{minutes}}min",
-      "On": "Si azzera il {{date}}"
+      "On": "Si azzera il {{date}}",
+      "Passed": "Azzerato il {{date}}. In attesa di una nuova lettura."
     },
     "ResetCredits": {
       "Title": "Reimpostazioni disponibili",
@@ -142,6 +144,11 @@
       "copilot": "Inserisci questo codice nella pagina GitHub nel browser, poi approva la richiesta.",
       "cursor": "Conferma l'accesso nella pagina di Cursor nel browser. L'app riceve il risultato su questo Mac.",
       "antigravity": "Accedi con Google nel browser. L'app riceve il risultato su questo Mac."
+    },
+    "Cli": {
+      "Hint": "La CLI di Antigravity ha già effettuato l'accesso su questo Mac. Usa il suo account per leggere la quota senza un altro accesso.",
+      "Use": "Usa l'account della CLI",
+      "Browser": "Accedi con il browser"
     }
   },
   "Rename": {

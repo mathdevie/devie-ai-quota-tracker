@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProviderConnection } from "@/features/desktop/contracts";
-import { fullName } from "./labels";
+import { formatDateTime } from "@/helpers/date";
+import { hasReset, summaryName } from "./labels";
 import Button from "@/ui/Button";
 import Dialog from "@/ui/Dialog";
 import OptionRow from "@/features/app-shell/OptionRow";
@@ -22,7 +23,7 @@ export default function QuotaBarsDialog({
   /** Resolves to true when the choice was saved and the dialog can close. */
   onSubmit: (id: string, hiddenKeys: string[]) => Promise<boolean>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [hidden, setHidden] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -33,10 +34,16 @@ export default function QuotaBarsDialog({
   const setShown = (key: string, shown: boolean) =>
     setHidden((current) => (shown ? current.filter((item) => item !== key) : [...current, key]));
 
-  /** "37% left · resets in 4h 13m", or "Unlimited" for an uncapped window. */
+  /**
+   * "37% left · resets in 4h 13m", "Unlimited" for an uncapped window, or the
+   * reset date once it passed: the saved percent is from before the reset.
+   */
   const describe = (window: ProviderConnection["windows"][number]) => {
     const status = quotaStatusText(t, window);
     if (status) return status;
+    if (window.resetsAt && hasReset(window)) {
+      return t("Quota.Reset.Passed", { date: formatDateTime(window.resetsAt, i18n.language) });
+    }
     const left = Math.max(0, Math.round(100 - window.usedPercent));
     const reset = untilText(t, window.resetsAt);
     const parts = [t("Bars.Left", { percent: left })];
@@ -72,7 +79,7 @@ export default function QuotaBarsDialog({
           >
             <Dialog.Header>
               <Dialog.Title>{t("Bars.Title")}</Dialog.Title>
-              {connection && <Dialog.Description>{fullName(connection)}</Dialog.Description>}
+              {connection && <Dialog.Description>{summaryName(connection)}</Dialog.Description>}
             </Dialog.Header>
             <Dialog.Body data-app-dialog-body>
               <div className={styles.group}>

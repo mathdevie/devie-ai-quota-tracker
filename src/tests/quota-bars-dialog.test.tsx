@@ -68,6 +68,31 @@ describe("quota visibility preferences", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 
+  it("names the account without its email and says when a window has reset", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-27T12:00:00Z"));
+    renderApp(
+      <QuotaBarsDialog
+        connection={account({
+          identity: { displayName: "person@example.test" },
+          windows: [
+            quota({ usedPercent: 82, resetsAt: "2026-10-27T11:00:00Z" }),
+            quota({ key: "weekly", label: "Weekly", resetsAt: "2026-10-27T16:13:00Z" }),
+          ],
+        })}
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Codex p•••@e•••.test");
+    expect(dialog.textContent).not.toContain("person@example.test");
+    expect(
+      screen.getByText("Reset on October 27, 2026 11:00 AM. Waiting for a new reading."),
+    ).toBeTruthy();
+    expect(dialog.textContent).not.toContain("18% left");
+    expect(screen.getByText("60% left · resets in 4h 13m")).toBeTruthy();
+  });
+
   it("uses status text for unlimited and availability-only windows", async () => {
     renderApp(
       <QuotaBarsDialog

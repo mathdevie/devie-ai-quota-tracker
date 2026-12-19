@@ -47,7 +47,8 @@
     "SignInTo": "Entrar em {{name}}",
     "SignInNeededTip": "O login salvo desta conta parou de funcionar. Entre novamente com a mesma conta para continuar acompanhando.",
     "AllBarsHidden": "Todas as barras de cota estão ocultas.",
-    "StaleTip": "Última atualização {{ago}}. A última atualização falhou: o provedor pode estar com um problema temporário."
+    "StaleTip": "Última atualização {{ago}}. A última atualização falhou: o provedor pode estar com um problema temporário.",
+    "LastRead": "Última leitura {{ago}}"
   },
   "Quota": {
     "FilterProvider": "Provedor",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}}d {{hours}}h",
       "InHoursMinutes": "{{hours}}h {{minutes}}min",
       "InMinutes": "{{minutes}}min",
-      "On": "Redefine em {{date}}"
+      "On": "Redefine em {{date}}",
+      "Passed": "Redefinido em {{date}}. Aguardando uma nova leitura."
     },
     "ResetCredits": {
       "Title": "Redefinições disponíveis",
@@ -142,6 +144,11 @@
       "copilot": "Digite este código na página do GitHub no navegador e depois aprove a solicitação.",
       "cursor": "Confirme o login na página do Cursor pelo navegador. O app recebe o resultado neste Mac.",
       "antigravity": "Faça login com o Google pelo navegador. O app recebe o resultado neste Mac."
+    },
+    "Cli": {
+      "Hint": "A CLI do Antigravity já está conectada neste Mac. Use a conta dela para ler a cota sem fazer login de novo.",
+      "Use": "Usar a conta da CLI",
+      "Browser": "Fazer login pelo navegador"
     }
   },
   "Rename": {

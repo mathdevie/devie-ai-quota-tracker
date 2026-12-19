@@ -23,6 +23,23 @@
   color: $devie__color__text-sub;
 }
 
+// The account the Antigravity CLI is signed in to.
+.account {
+  overflow: hidden;
+  margin: 0;
+  font-size: $devie__font-size__small;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// "Use the CLI account" or "Sign in with the browser".
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $devie__spacing__x1;
+}
+
 .status,
 .success,
 .link {
