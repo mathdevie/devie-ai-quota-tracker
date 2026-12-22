@@ -1,0 +1,15 @@
+{
+  "extends": ["stylelint-config-recommended-scss"],
+  "ignoreFiles": ["src/ui/**"],
+  "reportNeedlessDisables": true,
+  "reportDescriptionlessDisables": true,
+  "rules": {
+    "property-no-unknown": [true, { "ignoreProperties": ["composes"] }],
+    "selector-pseudo-class-no-unknown": [true, { "ignorePseudoClasses": ["global", "local"] }],
+    "scss/at-extend-no-missing-placeholder": null,
+    "scss/comment-no-empty": null,
+    "scss/load-no-partial-leading-underscore": null,
+    "scss/operator-no-newline-after": null,
+    "scss/operator-no-unspaced": null
+  }
+}
