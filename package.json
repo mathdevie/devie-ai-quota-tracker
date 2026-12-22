@@ -17,7 +17,7 @@
     "dev:web-only": "vite dev",
     "build": "vite build",
     "check": "bun fmt --check && bun lint && bun check --no-script && i18next-cli lint && i18next-cli extract --ci --dry-run && i18next-cli status",
-    "format": "bun lint --fix && bun fmt",
+    "format": "bun lint --fix; bun fmt",
     "test": "vitest run",
     "upgrade-interactive": "bunx npm-check-updates -i --format group"
   },
