@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vitest";
 import QuotaBarsDialog from "@/features/connections/QuotaBarsDialog";
 import { account, deferred, quota, renderApp } from "./helpers";
 

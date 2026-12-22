@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import * as desktop from "@/features/desktop/desktop";
 import { previewCodexResets, previewState } from "@/features/desktop/fixtures";
 import type { CodexResetsStatus, DashboardState } from "@/features/desktop/contracts";

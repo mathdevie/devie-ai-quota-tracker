@@ -4,7 +4,8 @@ import { transform } from "@svgr/core";
 import jsx from "@svgr/plugin-jsx";
 import svgo from "@svgr/plugin-svgo";
 import react from "@vitejs/plugin-react";
-import { defineConfig, lazyPlugins, type Plugin, runnerImport, transformWithOxc } from "vite-plus";
+import { defineConfig } from "vitest/config";
+import { type Plugin, runnerImport, transformWithOxc } from "vite";
 import { themeBootScript } from "./src/app/boot";
 
 // The desktop version lives in the Tauri config; Settings shows it.
@@ -73,7 +74,7 @@ function themeBoot(): Plugin {
 }
 
 export default defineConfig({
-  plugins: lazyPlugins(() => [svgComponents(), react({ compiler: true }), themeBoot()]),
+  plugins: [svgComponents(), react({ compiler: true }), themeBoot()],
   resolve: { alias },
   define: { "import.meta.env.VITE_APP_VERSION": JSON.stringify(version) },
   test: {
@@ -106,13 +107,4 @@ export default defineConfig({
     // One local bundle loaded from disk by the webview; splitting adds nothing.
     chunkSizeWarningLimit: 1024,
   },
-  lint: {
-    // Oxlint's defaults plus React rules, which the compiler relies on.
-    plugins: ["typescript", "unicorn", "oxc", "react"],
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
-    options: { typeAware: true, typeCheck: true },
-  },
-  // src/ui mirrors Devie UI byte for byte; never reformat it.
-  fmt: { ignorePatterns: ["src/ui/**"] },
 });

@@ -74,7 +74,7 @@ jobs:
             src-desktop/tauri.conf.json > tauri.conf.json.tmp
           mv tauri.conf.json.tmp src-desktop/tauri.conf.json
 
-      # Vite+ runs on Node; Bun stays the package manager and script runner.
+      # Vite, Vitest and the i18n tools run on Node.
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
@@ -83,7 +83,7 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable

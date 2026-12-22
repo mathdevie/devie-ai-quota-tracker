@@ -5,7 +5,7 @@ so we agree on the direction.
 
 ## Setup
 
-You need an Apple silicon Mac with macOS 12 or newer, [Bun](https://bun.sh/),
+You need an Apple silicon Mac with macOS 12 or newer, [Bun 1.5](https://bun.sh/),
 Node.js 24 (`.nvmrc`), Rust (`rust-toolchain.toml`), and the
 [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
@@ -34,7 +34,7 @@ run `bunx tauri build --debug --bundles app`; it lands in
 
 Frontend tests live in `src/tests/` and run in jsdom; Rust tests sit next to their
 code, plus the native tray harness in `src-desktop/tests/`. Run one file with
-`bun run test src/tests/filters.test.ts`, or watch with `bunx vp test`.
+`bun run test src/tests/filters.test.ts`, or watch with `bunx vitest`.
 
 `bun run test --coverage` gates the risky app-owned files listed in
 `vite.config.ts` (90% lines, 85% branches). When a file earns tests, add it
