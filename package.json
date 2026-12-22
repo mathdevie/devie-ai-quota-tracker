@@ -16,9 +16,8 @@
     "dev": "tauri dev",
     "dev:web-only": "vite dev",
     "build": "vite build",
-    "check": "bun fmt --check && bun lint && bun run lint:css && bun check --no-script && i18next-cli lint && i18next-cli extract --ci --dry-run && i18next-cli status",
-    "lint:css": "stylelint \"src/**/*.{css,scss}\"",
-    "format": "bun lint --fix; bun run lint:css --fix; bun fmt",
+    "check": "bun fmt --check && bun lint && stylelint \"src/**/*.{css,scss}\" && bun check --no-script && i18next-cli lint && i18next-cli extract --ci --dry-run && i18next-cli status",
+    "format": "bun lint --fix; stylelint \"src/**/*.{css,scss}\" --fix; bun fmt",
     "test": "vitest run",
     "upgrade-interactive": "bunx npm-check-updates -i --format group"
   },
