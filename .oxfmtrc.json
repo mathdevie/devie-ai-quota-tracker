@@ -1,0 +1,4 @@
+{
+  // src/ui mirrors Devie UI byte for byte; never reformat it.
+  "ignorePatterns": ["src/ui/**"]
+}

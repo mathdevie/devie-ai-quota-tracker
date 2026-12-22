@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { formatAgo, formatDateTime, formatDate } from "@/helpers/date";
 
 const now = Date.parse("2026-10-27T12:00:00Z");

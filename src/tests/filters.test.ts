@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vite-plus/test";
+import { describe, expect, test, vi } from "vitest";
 import { applyFilters, DEFAULT_FILTERS, readFilters, writeFilters } from "@/features/quota/filters";
 import { account, quota } from "./helpers";
 

@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { beforeEach, expect, it, vi } from "vitest";
 import LoginDialog from "@/features/connections/LoginDialog";
 import type { DashboardState, LoginStart } from "@/features/desktop/contracts";
 import { previewState } from "@/features/desktop/fixtures";

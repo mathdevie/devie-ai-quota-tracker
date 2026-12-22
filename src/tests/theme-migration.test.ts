@@ -1,5 +1,5 @@
 import { runInNewContext } from "node:vm";
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { themeBootScript } from "@/app/boot";
 import { THEMES } from "@/theme/registry";
 

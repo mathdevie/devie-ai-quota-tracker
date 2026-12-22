@@ -14,11 +14,11 @@
   },
   "scripts": {
     "dev": "tauri dev",
-    "dev:web-only": "vp dev",
-    "build": "vp build",
-    "check": "vp check && i18next-cli lint && i18next-cli extract --ci --dry-run && i18next-cli status",
-    "format": "vp check --fix",
-    "test": "vp test run",
+    "dev:web-only": "vite dev",
+    "build": "vite build",
+    "check": "bun fmt --check && bun lint && bun check --no-script && i18next-cli lint && i18next-cli extract --ci --dry-run && i18next-cli status",
+    "format": "bun lint --fix; bun fmt",
+    "test": "vitest run",
     "upgrade-interactive": "bunx npm-check-updates -i --format group"
   },
   "dependencies": {
@@ -52,10 +52,8 @@
     "oxc-transform-react": "0.156.0",
     "sass": "1.106.1",
     "typescript": "^7",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-    "vite-plus": "1.4.0"
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
   },
-  "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0"
-  }
+  "packageManager": "bun@1.5.0"
 }

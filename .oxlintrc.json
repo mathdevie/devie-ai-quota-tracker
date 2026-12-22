@@ -1,0 +1,6 @@
+{
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
+  "options": {
+    "typeAware": true
+  }
+}
