@@ -20,7 +20,7 @@ The web-only preview cannot sign in or read real quotas.
 ## Checks
 
 ```sh
-bun run check   # format, lint, types, and translations
+bun run check   # format, lint (code and SCSS), types, and translations
 bun run test    # Vitest; CI adds --coverage
 bun run build   # the interface, into out/
 (cd src-desktop && cargo fmt --check && cargo test --locked)
