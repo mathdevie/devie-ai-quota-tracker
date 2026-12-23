@@ -47,7 +47,8 @@
     "SignInTo": "Bei {{name}} anmelden",
     "SignInNeededTip": "Die gespeicherte Anmeldung für dieses Konto funktioniert nicht mehr. Melden Sie sich erneut mit demselben Konto an, um es weiter zu verfolgen.",
     "AllBarsHidden": "Alle Kontingentbalken sind ausgeblendet.",
-    "StaleTip": "Zuletzt aktualisiert {{ago}}. Die letzte Aktualisierung ist fehlgeschlagen: Der Anbieter hat möglicherweise ein vorübergehendes Problem."
+    "StaleTip": "Zuletzt aktualisiert {{ago}}. Die letzte Aktualisierung ist fehlgeschlagen: Der Anbieter hat möglicherweise ein vorübergehendes Problem.",
+    "LastRead": "Zuletzt gelesen {{ago}}"
   },
   "Quota": {
     "FilterProvider": "Anbieter",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}} T {{hours}} Std",
       "InHoursMinutes": "{{hours}} Std {{minutes}} Min",
       "InMinutes": "{{minutes}} Min",
-      "On": "Zurücksetzung am {{date}}"
+      "On": "Zurücksetzung am {{date}}",
+      "Passed": "Zurückgesetzt am {{date}}. Warten auf einen neuen Messwert."
     },
     "ResetCredits": {
       "Title": "Verfügbare Resets",
@@ -141,6 +143,11 @@
       "copilot": "Gib diesen Code auf der GitHub-Seite im Browser ein und bestätige dann die Anfrage.",
       "cursor": "Bestätige die Anmeldung auf der Cursor-Seite im Browser. Die App empfängt das Ergebnis auf diesem Mac.",
       "antigravity": "Melde dich im Browser mit Google an. Die App empfängt das Ergebnis auf diesem Mac."
+    },
+    "Cli": {
+      "Hint": "Die Antigravity-CLI ist auf diesem Mac bereits angemeldet. Verwende ihr Konto, um das Kontingent ohne weitere Anmeldung zu lesen.",
+      "Use": "CLI-Konto verwenden",
+      "Browser": "Im Browser anmelden"
     }
   },
   "Rename": {

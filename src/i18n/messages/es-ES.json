@@ -47,7 +47,8 @@
     "SignInTo": "Iniciar sesión en {{name}}",
     "SignInNeededTip": "El inicio de sesión guardado de esta cuenta ha dejado de funcionar. Vuelve a iniciar sesión con la misma cuenta para seguir controlándola.",
     "AllBarsHidden": "Todas las barras de cuota están ocultas.",
-    "StaleTip": "Última actualización {{ago}}. La última actualización ha fallado: el proveedor puede tener un problema temporal."
+    "StaleTip": "Última actualización {{ago}}. La última actualización ha fallado: el proveedor puede tener un problema temporal.",
+    "LastRead": "Última lectura {{ago}}"
   },
   "Quota": {
     "FilterProvider": "Proveedor",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}}d {{hours}}h",
       "InHoursMinutes": "{{hours}}h {{minutes}}min",
       "InMinutes": "{{minutes}}min",
-      "On": "Se restablece el {{date}}"
+      "On": "Se restablece el {{date}}",
+      "Passed": "Se restableció el {{date}}. A la espera de una nueva lectura."
     },
     "ResetCredits": {
       "Title": "Reinicios disponibles",
@@ -142,6 +144,11 @@
       "copilot": "Introduce este código en la página de GitHub en el navegador y aprueba la solicitud.",
       "cursor": "Confirma el inicio de sesión en la página de Cursor en el navegador. La app recibe el resultado en este Mac.",
       "antigravity": "Inicia sesión con Google en el navegador. La app recibe el resultado en este Mac."
+    },
+    "Cli": {
+      "Hint": "La CLI de Antigravity ya tiene la sesión iniciada en este Mac. Usa su cuenta para leer la cuota sin volver a iniciar sesión.",
+      "Use": "Usar la cuenta de la CLI",
+      "Browser": "Iniciar sesión con el navegador"
     }
   },
   "Rename": {

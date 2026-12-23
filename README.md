@@ -70,7 +70,7 @@ One click opens a quick view popover with all quota details, percentage and rese
 
 Currently supported AI providers include Claude Code, Codex, Gemini CLI, Antigravity, GitHub Copilot, and Cursor.
 
-Authentication requires OAuth sign-in for each provider that you want to add. Note that unlike other existing solutions, we do not automatically reuse the CLI accounts you are already logged in to on your machine.
+Authentication requires OAuth sign-in for each provider that you want to add. Note that unlike other existing solutions, we do not automatically reuse the CLI accounts you are already logged in to on your machine. The one exception is opt-in: when the Antigravity CLI (`agy`) is signed in, adding an Antigravity account offers to read the quota through it. The app asks the CLI for the numbers and never reads its login.
 
 <img src=".github/readme/screenshots/providers.png" alt="The Settings window with provider cards and connection counts" width="760" />
 
@@ -137,7 +137,8 @@ Translations are generated, so any contributions from native speakers are greatl
 Everything is local, under
 `~/Library/Application Support/com.devie.quota/`: one private token file
 per account (`0600` permissions) and one SQLite database for quota
-snapshots. Removing an account deletes its token file.
+snapshots. Removing an account deletes its token file. An Antigravity
+account read through its CLI has no token file.
 
 </details>
 

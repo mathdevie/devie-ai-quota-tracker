@@ -47,7 +47,8 @@
     "SignInTo": "Inloggen bij {{name}}",
     "SignInNeededTip": "De opgeslagen login van dit account werkt niet meer. Log opnieuw in met hetzelfde account om het te blijven volgen.",
     "AllBarsHidden": "Alle quotabalken zijn verborgen.",
-    "StaleTip": "Laatst bijgewerkt {{ago}}. De laatste update is mislukt: de provider heeft mogelijk een tijdelijk probleem."
+    "StaleTip": "Laatst bijgewerkt {{ago}}. De laatste update is mislukt: de provider heeft mogelijk een tijdelijk probleem.",
+    "LastRead": "Laatst gelezen {{ago}}"
   },
   "Quota": {
     "FilterProvider": "Provider",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}}d {{hours}}u",
       "InHoursMinutes": "{{hours}}u {{minutes}}m",
       "InMinutes": "{{minutes}}m",
-      "On": "Reset op {{date}}"
+      "On": "Reset op {{date}}",
+      "Passed": "Gereset op {{date}}. Wachten op een nieuwe meting."
     },
     "ResetCredits": {
       "Title": "Beschikbare resets",
@@ -141,6 +143,11 @@
       "copilot": "Voer deze code in op de GitHub-pagina in de browser en keur daarna het verzoek goed.",
       "cursor": "Bevestig de aanmelding op de Cursor-pagina in de browser. De app ontvangt het resultaat op deze Mac.",
       "antigravity": "Log in met Google in de browser. De app ontvangt het resultaat op deze Mac."
+    },
+    "Cli": {
+      "Hint": "De Antigravity CLI is al ingelogd op deze Mac. Gebruik dat account om het quotum te lezen zonder opnieuw in te loggen.",
+      "Use": "CLI-account gebruiken",
+      "Browser": "Inloggen met de browser"
     }
   },
   "Rename": {

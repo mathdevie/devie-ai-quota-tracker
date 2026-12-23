@@ -32,6 +32,8 @@ const commands: [string, () => Promise<unknown>, Record<string, unknown> | undef
   ],
   ["finish_login", () => desktop.finishLogin("session"), { sessionId: "session" }],
   ["cancel_login", () => desktop.cancelLogin("session"), { sessionId: "session" }],
+  ["antigravity_cli_status", () => desktop.antigravityCliStatus(), undefined],
+  ["connect_antigravity_cli", () => desktop.connectAntigravityCli(), undefined],
   ["remove_connection", () => desktop.removeConnection("account"), { connectionId: "account" }],
   [
     "set_connection_enabled",
@@ -214,6 +216,16 @@ describe("browser preview isolation", () => {
       expect(native.invoke).not.toHaveBeenCalled();
     },
   );
+
+  test("the preview offers a signed-in Antigravity CLI and adds nothing", async () => {
+    vi.useFakeTimers();
+    const status = desktop.antigravityCliStatus();
+    const connect = desktop.connectAntigravityCli();
+    await vi.runAllTimersAsync();
+    expect(await status).toEqual({ installed: true, signedIn: true, account: "me@example.com" });
+    expect(await connect).toBe(previewState);
+    expect(native.invoke).not.toHaveBeenCalled();
+  });
 
   test("account changes affect only the target and never mutate fixtures", async () => {
     const original = structuredClone(previewState);

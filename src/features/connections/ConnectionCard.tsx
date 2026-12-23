@@ -12,8 +12,8 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProviderConnection } from "@/features/desktop/contracts";
-import { formatAgo } from "@/helpers/date";
-import { accountLabel, fullName, PROVIDER_NAMES, visibleWindows } from "./labels";
+import { formatAgo, formatDateTime } from "@/helpers/date";
+import { PROVIDER_NAMES, accountLabel, fullName, visibleWindows } from "./labels";
 import Badge from "@/ui/Badge";
 import Button from "@/ui/Button";
 import Menu from "@/ui/Menu";
@@ -44,6 +44,26 @@ export function StaleBadge({ connection }: { connection: ProviderConnection }) {
         {label}
       </Badge>
     </IconTip>
+  );
+}
+
+/**
+ * "Last read 3 hours ago", above the saved bars of a signed-out account: the
+ * numbers stay on screen, so the reader must know how old they are.
+ */
+export function LastRead({
+  connection,
+  className,
+}: {
+  connection: ProviderConnection;
+  className?: string;
+}) {
+  const { t, i18n } = useTranslation();
+  if (connection.status !== "needs_login" || !connection.lastUpdatedAt) return null;
+  return (
+    <p className={className} title={formatDateTime(connection.lastUpdatedAt, i18n.language)}>
+      {t("Connection.LastRead", { ago: formatAgo(connection.lastUpdatedAt, i18n.language) })}
+    </p>
   );
 }
 
@@ -300,7 +320,10 @@ export default function ConnectionCard({
       )}
       <div className={styles.body}>
         {windows.length > 0 ? (
-          <QuotaBars windows={windows} />
+          <>
+            <LastRead className={styles.lastRead} connection={connection} />
+            <QuotaBars windows={windows} />
+          </>
         ) : (
           <p className={styles.empty}>
             {connection.windows.length > 0

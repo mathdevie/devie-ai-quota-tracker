@@ -35,6 +35,22 @@ export function accountLabel(connection: ProviderConnection): string {
   );
 }
 
+/** True for an account read through a provider CLI, which keeps its own login. */
+export function isCliAccount(connection: ProviderConnection): boolean {
+  return connection.sourceLocator.startsWith("cli/");
+}
+
+/**
+ * True once the reset time has passed, from the moment the countdown says
+ * "now": the saved percent describes the window before its reset. Mirrors
+ * QuotaWindow::has_reset in the native model.
+ */
+export function hasReset(window: Pick<QuotaWindow, "resetsAt">, now: number = Date.now()): boolean {
+  if (!window.resetsAt) return false;
+  const time = Date.parse(window.resetsAt);
+  return !Number.isNaN(time) && Math.round((time - now) / 60_000) <= 0;
+}
+
 /** The quota windows the user did not hide on this account's card. */
 export function visibleWindows(connection: ProviderConnection): QuotaWindow[] {
   const hidden = connection.hiddenWindows ?? [];

@@ -1,7 +1,9 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import {
   accountLabel,
   fullName,
+  hasReset,
+  isCliAccount,
   isCreditStatus,
   isUnofficial,
   visibleWindows,
@@ -27,6 +29,13 @@ describe("account identity", () => {
     expect(fullName(connection)).toBe("Codex Work");
   });
 
+  test("tells a CLI account from an app sign-in", () => {
+    expect(isCliAccount(account({ sourceLocator: "cli/antigravity/person@example.test" }))).toBe(
+      true,
+    );
+    expect(isCliAccount(account())).toBe(false);
+  });
+
   test("only the unofficial provider carries the warning", () => {
     expect(isUnofficial("antigravity")).toBe(true);
     for (const provider of ["claude", "codex", "gemini-cli", "copilot", "cursor"] as const) {
@@ -44,6 +53,18 @@ test("hidden windows are removed without changing source data or order", () => {
   expect(connection.windows).toHaveLength(2);
   expect(visibleWindows(account({ hiddenWindows: [] }))).toHaveLength(1);
   expect(visibleWindows(account({ hiddenWindows: ["session"] }))).toEqual([]);
+});
+
+test("a window has reset from the moment its countdown says now", () => {
+  const now = Date.parse("2026-10-27T12:00:00Z");
+  const resetsIn = (seconds: number) =>
+    quota({ resetsAt: new Date(now + seconds * 1000).toISOString() });
+  for (const seconds of [-86_400, -1, 0, 29]) expect(hasReset(resetsIn(seconds), now)).toBe(true);
+  for (const seconds of [30, 60, 86_400]) expect(hasReset(resetsIn(seconds), now)).toBe(false);
+  expect(hasReset(quota(), now)).toBe(false);
+  expect(hasReset(quota({ resetsAt: "soon" }), now)).toBe(false);
+  vi.spyOn(Date, "now").mockReturnValue(now);
+  expect(hasReset(resetsIn(-60))).toBe(true);
 });
 
 test.each([

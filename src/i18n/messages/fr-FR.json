@@ -47,7 +47,8 @@
     "SignInTo": "Se connecter à {{name}}",
     "SignInNeededTip": "La connexion enregistrée pour ce compte ne fonctionne plus. Reconnectez-vous avec le même compte pour continuer le suivi.",
     "AllBarsHidden": "Toutes les barres de quota sont masquées.",
-    "StaleTip": "Dernière mise à jour {{ago}}. La dernière actualisation a échoué : le fournisseur a peut-être un problème temporaire."
+    "StaleTip": "Dernière mise à jour {{ago}}. La dernière actualisation a échoué : le fournisseur a peut-être un problème temporaire.",
+    "LastRead": "Dernière lecture {{ago}}"
   },
   "Quota": {
     "FilterProvider": "Fournisseur",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}}j {{hours}}h",
       "InHoursMinutes": "{{hours}}h {{minutes}}min",
       "InMinutes": "{{minutes}}min",
-      "On": "Réinitialisation le {{date}}"
+      "On": "Réinitialisation le {{date}}",
+      "Passed": "Réinitialisé le {{date}}. En attente d'un nouveau relevé."
     },
     "ResetCredits": {
       "Title": "Réinitialisations disponibles",
@@ -142,6 +144,11 @@
       "copilot": "Saisissez ce code sur la page GitHub dans le navigateur, puis approuvez la demande.",
       "cursor": "Confirmez la connexion sur la page Cursor dans le navigateur. L'app reçoit le résultat sur ce Mac.",
       "antigravity": "Connectez-vous avec Google dans le navigateur. L'app reçoit le résultat sur ce Mac."
+    },
+    "Cli": {
+      "Hint": "La CLI Antigravity est déjà connectée sur ce Mac. Utilisez son compte pour lire le quota sans nouvelle connexion.",
+      "Use": "Utiliser le compte de la CLI",
+      "Browser": "Se connecter avec le navigateur"
     }
   },
   "Rename": {

@@ -47,7 +47,8 @@
     "SignInTo": "Kirjaudu palveluun {{name}}",
     "SignInNeededTip": "Tämän tilin tallennettu kirjautuminen ei enää toimi. Kirjaudu uudelleen samalla tilillä, jotta seuranta jatkuu.",
     "AllBarsHidden": "Kaikki kiintiöpalkit on piilotettu.",
-    "StaleTip": "Päivitetty viimeksi {{ago}}. Viimeisin päivitys epäonnistui: palveluntarjoajalla voi olla tilapäinen ongelma."
+    "StaleTip": "Päivitetty viimeksi {{ago}}. Viimeisin päivitys epäonnistui: palveluntarjoajalla voi olla tilapäinen ongelma.",
+    "LastRead": "Luettu viimeksi {{ago}}"
   },
   "Quota": {
     "FilterProvider": "Palveluntarjoaja",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}} pv {{hours}} t",
       "InHoursMinutes": "{{hours}} t {{minutes}} min",
       "InMinutes": "{{minutes}} min",
-      "On": "Nollautuu {{date}}"
+      "On": "Nollautuu {{date}}",
+      "Passed": "Nollautui {{date}}. Odotetaan uutta lukemaa."
     },
     "ResetCredits": {
       "Title": "Käytettävissä olevat nollaukset",
@@ -141,6 +143,11 @@
       "copilot": "Syötä tämä koodi GitHub-sivulla selaimessa ja hyväksy sitten pyyntö.",
       "cursor": "Vahvista kirjautuminen Cursor-sivulla selaimessa. Sovellus vastaanottaa tuloksen tällä Macilla.",
       "antigravity": "Kirjaudu Googlella selaimessa. Sovellus vastaanottaa tuloksen tällä Macilla."
+    },
+    "Cli": {
+      "Hint": "Antigravity CLI on jo kirjautunut tällä Macilla. Käytä sen tiliä kiintiön lukemiseen ilman uutta kirjautumista.",
+      "Use": "Käytä CLI:n tiliä",
+      "Browser": "Kirjaudu selaimessa"
     }
   },
   "Rename": {

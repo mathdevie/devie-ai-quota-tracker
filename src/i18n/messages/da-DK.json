@@ -47,7 +47,8 @@
     "SignInTo": "Log ind på {{name}}",
     "SignInNeededTip": "Det gemte login til denne konto virker ikke længere. Log ind igen med den samme konto for at fortsætte med at følge den.",
     "AllBarsHidden": "Alle kvotebjælker er skjult.",
-    "StaleTip": "Sidst opdateret {{ago}}. Den seneste opdatering mislykkedes: udbyderen har muligvis et midlertidigt problem."
+    "StaleTip": "Sidst opdateret {{ago}}. Den seneste opdatering mislykkedes: udbyderen har muligvis et midlertidigt problem.",
+    "LastRead": "Sidst aflæst {{ago}}"
   },
   "Quota": {
     "FilterProvider": "Udbyder",
@@ -69,7 +70,8 @@
       "InDaysHours": "{{days}}d {{hours}}t",
       "InHoursMinutes": "{{hours}}t {{minutes}}m",
       "InMinutes": "{{minutes}}m",
-      "On": "Nulstilles den {{date}}"
+      "On": "Nulstilles den {{date}}",
+      "Passed": "Nulstillet den {{date}}. Venter på en ny aflæsning."
     },
     "ResetCredits": {
       "Title": "Tilgængelige nulstillinger",
@@ -141,6 +143,11 @@
       "copilot": "Indtast denne kode på GitHub-siden i browseren, og godkend derefter anmodningen.",
       "cursor": "Bekræft login på Cursor-siden i browseren. Appen modtager resultatet på denne Mac.",
       "antigravity": "Log ind med Google i browseren. Appen modtager resultatet på denne Mac."
+    },
+    "Cli": {
+      "Hint": "Antigravity CLI er allerede logget ind på denne Mac. Brug dens konto til at aflæse kvoten uden at logge ind igen.",
+      "Use": "Brug CLI-kontoen",
+      "Browser": "Log ind med browseren"
     }
   },
   "Rename": {

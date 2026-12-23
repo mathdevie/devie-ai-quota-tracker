@@ -1,26 +1,44 @@
 @use "../../ui/_devie.scss" as *;
 
 // One grid for every row, so the columns align. The bar shrinks first; the reset time is never cut.
+// The countdown column has the same width on every account (`--quota-reset-width`,
+// the longest countdown of the language), and the pin column follows the surface,
+// not the rows: neighboring accounts end their bars and percents at the same place.
 .bars {
+  --quota-reset-column: minmax(var(--quota-reset-width, 7ch), max-content);
+
   display: grid;
   gap: $devie__spacing__x1;
-  grid-template-columns: 8px 104px minmax(24px, 1fr) 36px auto;
+  grid-template-columns: 8px 104px minmax(24px, 1fr) 36px var(--quota-reset-column);
   font-size: $devie__font-size__small;
 
-  &:has(.pin) {
-    grid-template-columns: 8px 104px minmax(24px, 1fr) 36px auto 20px;
+  &[data-pinnable] {
+    grid-template-columns: 8px 104px minmax(24px, 1fr) 36px var(--quota-reset-column) 20px;
   }
 
   &[data-size="sm"] {
     gap: $devie__spacing__x05;
-    grid-template-columns: 8px 92px minmax(20px, 1fr) 32px auto;
+    grid-template-columns: 8px 92px minmax(20px, 1fr) 32px var(--quota-reset-column);
     padding-left: 6px;
     font-size: 11px;
 
-    &:has(.pin) {
-      grid-template-columns: 8px 92px minmax(20px, 1fr) 32px auto 20px;
+    &[data-pinnable] {
+      grid-template-columns: 8px 92px minmax(20px, 1fr) 32px var(--quota-reset-column) 20px;
     }
   }
+}
+
+// Read by screen readers, not shown.
+.srOnly {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .window {
@@ -40,6 +58,11 @@
 
   &[data-level="danger"] {
     --quota-color: #{$devie__color__danger};
+  }
+
+  // Past its reset: no level to color until the next reading.
+  &[data-level="reset"] {
+    --quota-color: #{color-mix(in srgb, $devie__color__text 28%, transparent)};
   }
 }
 

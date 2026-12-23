@@ -92,6 +92,16 @@ impl QuotaWindow {
     pub fn is_credit_status(&self) -> bool {
         self.key == "credits" && self.paid && !self.unlimited && self.amount.is_none()
     }
+
+    /// True once the reset time has passed: the saved percent describes the
+    /// window before its reset, so it is no longer a reading to show. The
+    /// interface says "now" from 30 seconds before, and so does this.
+    pub fn has_reset(&self, now: chrono::DateTime<chrono::Utc>) -> bool {
+        self.resets_at
+            .as_deref()
+            .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
+            .is_some_and(|reset| reset.to_utc() - now < chrono::Duration::seconds(30))
+    }
 }
 
 /// "677 of 1,500 credits, plus 12 over the cap".
@@ -129,6 +139,7 @@ pub struct ProviderConnection {
     pub id: String,
     pub provider: Provider,
     pub label: String,
+    /// `oauth/<provider>/<account>` for an app sign-in, `cli/<provider>/<account>` for a CLI's.
     pub source_locator: String,
     pub enabled: bool,
     pub status: ConnectionStatus,
@@ -304,6 +315,33 @@ mod tests {
             Provider::from_db("antigravity"),
             Some(Provider::Antigravity)
         );
+    }
+
+    #[test]
+    fn a_window_has_reset_once_its_time_passes_and_never_without_a_real_time() {
+        let now = chrono::DateTime::parse_from_rfc3339("2026-10-27T12:00:00Z")
+            .unwrap()
+            .to_utc();
+        let window = |resets_at: Option<&str>| QuotaWindow {
+            resets_at: resets_at.map(str::to_string),
+            ..Default::default()
+        };
+        for passed in [
+            "2026-10-27T11:00:00Z",
+            "2026-10-27T12:00:00Z",
+            "2026-10-27T14:00:29+02:00",
+        ] {
+            assert!(window(Some(passed)).has_reset(now), "{passed}");
+        }
+        for pending in [
+            Some("2026-10-27T12:00:30Z"),
+            Some("2026-10-28T12:00:00Z"),
+            Some("soon"),
+            Some(""),
+            None,
+        ] {
+            assert!(!window(pending).has_reset(now), "{pending:?}");
+        }
     }
 
     #[test]

@@ -4,12 +4,14 @@
 //! also what 9router does:
 //! - Claude: authorization code with PKCE, callback on `localhost:54545`.
 //! - Codex: authorization code with PKCE, callback on `localhost:1455`.
-//! - Antigravity: authorization code with a dynamic loopback callback.
+//! - Antigravity: authorization code with a dynamic loopback callback, or
+//!   no sign-in at all when the Antigravity CLI already holds the account.
 //! - Gemini CLI: authorization code with a dynamic loopback callback.
 //! - GitHub Copilot: device code flow.
 //! - Cursor: PKCE deep link, polled on `api2.cursor.sh` (no callback port).
 
 pub mod antigravity;
+pub mod antigravity_cli;
 pub mod callback;
 pub mod claude;
 pub mod codex;
@@ -492,6 +494,10 @@ pub async fn refresh_quota(
     client: &reqwest::Client,
     force: bool,
 ) -> Result<QuotaReading, ProviderError> {
+    // The CLI holds this login; the app has no credentials to load or renew.
+    if antigravity_cli::is_cli(connection) {
+        return antigravity_cli::usage(connection).await;
+    }
     let current = credentials_for_request(connection, app_data_dir, client).await?;
     match read_quota(connection, app_data_dir, client, &current, force).await {
         Err(error)
